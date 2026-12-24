@@ -252,6 +252,9 @@
     #graph-network { width: 100%; height: 500px; background: #06060d; border: 1px solid var(--border); }
 
     #leaflet-map { width: 100%; height: 500px; background: #06060d; border: 1px solid var(--border); z-index: 1; }
+    #leaflet-map .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(0.88) contrast(0.92) saturate(0.45);
+    }
     .leaflet-container { background: #06060d; font-family: var(--font-mono); }
     .leaflet-tooltip.kio-tooltip {
       background: rgba(9, 9, 17, 0.94); border: 1px solid var(--accent-soft); color: var(--text-main);
@@ -406,7 +409,7 @@
 
       <!-- VIEW 4: MAP -->
       <div class="panel-view hud-frame" id="view-map" style="display:none;">
-        <div class="viewer-section-label">Geolocation Intelligence Map (Dark Matter)</div>
+        <div class="viewer-section-label">Geolocation Intelligence Map (Dark HUD OSM)</div>
         <div id="leaflet-map"></div>
       </div>
 
@@ -901,8 +904,7 @@
 
       if (!mapInstance) {
         mapInstance = L.map(container, { zoomControl: true, attributionControl: false }).setView([35.6762, 139.6503], 3);
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-          subdomains: 'abcd',
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
           maxZoom: 19
         }).addTo(mapInstance);
         mapMarkersLayer = L.layerGroup().addTo(mapInstance);
