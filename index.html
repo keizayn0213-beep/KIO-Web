@@ -6,6 +6,9 @@
   <title>KIO // Kei Intelligence Office</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23050508'/%3E%3Cpath d='M22 14H36V40L22 52V14Z' fill='%234A4291'/%3E%3Cpath d='M22 60L62 14H80L38 62V86H22V60Z' fill='%23635BFF'/%3E%3Cpath d='M51 54L64 42L82 86H64L51 54Z' fill='%234A4291'/%3E%3C/svg%3E" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -151,7 +154,7 @@
     .topbar {
       height: 68px; background: rgba(6, 6, 12, 0.84); backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border); display: flex; align-items: center;
-      justify-content: space-between; padding: 0 28px; position: sticky; top: 0; z-index: 20;
+      justify-content: space-between; padding: 0 28px; position: sticky; top: 0; z-index: 500;
     }
     .brand { display: flex; align-items: center; gap: 14px; }
     .brand-name { font-family: var(--font-mono); font-size: 13px; font-weight: 700; letter-spacing: 0.16em; display: block; }
@@ -246,23 +249,21 @@
     .timeline-item::before { content: ''; position: absolute; left: -30px; top: 20px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
     .timeline-item:hover { border-color: var(--accent-soft); }
 
-    #graph-canvas { width: 100%; height: 480px; background: #06060d; border: 1px solid var(--border); display: block; cursor: pointer; }
+    #graph-network { width: 100%; height: 500px; background: #06060d; border: 1px solid var(--border); }
 
-    .map-wrap { position: relative; width: 100%; height: 460px; background: #06060d; border: 1px solid var(--border); overflow: hidden; }
-    .map-grid-svg { width: 100%; height: 100%; display: block; }
-    .map-pin {
-      position: absolute; transform: translate(-50%, -100%); cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; gap: 3px;
+    #leaflet-map { width: 100%; height: 500px; background: #06060d; border: 1px solid var(--border); z-index: 1; }
+    .leaflet-container { background: #06060d; font-family: var(--font-mono); }
+    .leaflet-tooltip.kio-tooltip {
+      background: rgba(9, 9, 17, 0.94); border: 1px solid var(--accent-soft); color: var(--text-main);
+      font-family: var(--font-mono); font-size: 11px; box-shadow: 0 6px 20px rgba(0,0,0,0.6);
     }
-    .map-pin-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; box-shadow: 0 0 14px var(--accent); }
-    .map-pin-label { font-family: var(--font-mono); font-size: 10px; background: rgba(9, 9, 17, 0.92); border: 1px solid var(--border-strong); padding: 2px 6px; white-space: nowrap; }
 
     .audit-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 11px; }
     .audit-table th, .audit-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
     .audit-table th { color: var(--accent-soft); font-size: 10px; letter-spacing: 0.14em; }
 
     /* MODAL */
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(3, 3, 7, 0.84); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(3, 3, 7, 0.84); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 1000; }
     .modal-backdrop.open { display: flex; }
     .modal-backdrop.open .modal { animation: modalIn 0.28s var(--ease-out-expo) both; }
     .modal { width: 100%; max-width: 720px; background: linear-gradient(180deg, #10101f 0%, #090912 100%); border: 1px solid var(--border-strong); max-height: 92vh; overflow-y: auto; padding: 28px; }
@@ -281,7 +282,7 @@
       position: fixed; bottom: 24px; right: 24px; background: rgba(14, 14, 27, 0.96);
       border: 1px solid var(--accent-soft); color: var(--text-main); font-family: var(--font-mono);
       font-size: 11px; padding: 12px 18px; opacity: 0; transform: translateY(14px);
-      pointer-events: none; transition: all 0.28s var(--ease-out-expo); z-index: 100;
+      pointer-events: none; transition: all 0.28s var(--ease-out-expo); z-index: 1200;
     }
     #toast.show { opacity: 1; transform: translateY(0); }
 
@@ -399,29 +400,14 @@
 
       <!-- VIEW 3: GRAPH -->
       <div class="panel-view hud-frame" id="view-graph" style="display:none;">
-        <div class="viewer-section-label">Tag & Case Correlation Graph (Click node to open)</div>
-        <canvas id="graph-canvas" width="1100" height="480"></canvas>
+        <div class="viewer-section-label">Tag &amp; Case Correlation Graph (Drag / Zoom / Click node)</div>
+        <div id="graph-network"></div>
       </div>
 
       <!-- VIEW 4: MAP -->
       <div class="panel-view hud-frame" id="view-map" style="display:none;">
-        <div class="viewer-section-label">Geolocation Pins (Auto-mapped from location or lat/lng)</div>
-        <div class="map-wrap" id="map-wrap">
-          <svg class="map-grid-svg" viewBox="0 0 1000 500">
-            <g stroke="rgba(124,115,230,0.14)" stroke-width="1">
-              <line x1="0" y1="125" x2="1000" y2="125"/><line x1="0" y1="250" x2="1000" y2="250"/><line x1="0" y1="375" x2="1000" y2="375"/>
-              <line x1="200" y1="0" x2="200" y2="500"/><line x1="400" y1="0" x2="400" y2="500"/><line x1="600" y1="0" x2="600" y2="500"/><line x1="800" y1="0" x2="800" y2="500"/>
-            </g>
-            <g fill="rgba(99,91,255,0.16)" stroke="rgba(133,125,242,0.35)" stroke-width="1">
-              <path d="M90 110 L260 95 L290 165 L220 230 L160 220 L110 170 Z"/>
-              <path d="M235 245 L320 265 L350 355 L295 445 L255 430 L250 320 Z"/>
-              <path d="M460 95 L610 85 L650 165 L575 215 L475 200 Z"/>
-              <path d="M485 225 L575 230 L615 320 L565 425 L500 390 L485 290 Z"/>
-              <path d="M635 100 L880 110 L910 220 L820 265 L680 235 Z"/>
-              <path d="M785 335 L905 330 L920 415 L815 425 Z"/>
-            </g>
-          </svg>
-        </div>
+        <div class="viewer-section-label">Geolocation Intelligence Map (Dark Matter)</div>
+        <div id="leaflet-map"></div>
       </div>
 
       <!-- VIEW 5: AUDIT LOG -->
@@ -524,6 +510,9 @@
     let selectedId = null;
     let activeTag = null;
     let activeView = 'archive';
+    let graphInstance = null;
+    let mapInstance = null;
+    let mapMarkersLayer = null;
 
     const authScreen = document.getElementById('auth-screen');
     const appScreen = document.getElementById('app-screen');
@@ -836,42 +825,92 @@
     }
 
     function renderGraph() {
-      const canvas = document.getElementById('graph-canvas');
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const nodes = cases.map((c, i) => {
-        const angle = (i / Math.max(cases.length, 1)) * Math.PI * 2;
-        const rx = canvas.width * 0.34, ry = canvas.height * 0.34;
-        return { c, x: canvas.width / 2 + Math.cos(angle) * rx, y: canvas.height / 2 + Math.sin(angle) * ry };
-      });
-      ctx.strokeStyle = 'rgba(133, 125, 242, 0.35)';
-      ctx.lineWidth = 1.5;
-      for (let i = 0; i < nodes.length; i++) {
-        for (let j = i + 1; j < nodes.length; j++) {
-          const shared = (nodes[i].c.tags || []).some(t => (nodes[j].c.tags || []).includes(t));
-          if (shared) {
-            ctx.beginPath(); ctx.moveTo(nodes[i].x, nodes[i].y); ctx.lineTo(nodes[j].x, nodes[j].y); ctx.stroke();
+      const container = document.getElementById('graph-network');
+      if (!container || typeof vis === 'undefined') return;
+
+      const nodes = [];
+      const edges = [];
+      const tagSet = new Set();
+
+      cases.forEach(c => {
+        const isSelected = c.id === selectedId;
+        const colorByStatus = c.status === 'CLASSIFIED' ? '#ef4444' : c.status === 'DECLASSIFIED' ? '#10b981' : '#635bff';
+        nodes.push({
+          id: `case:${c.id}`,
+          label: `${c.case_code}\n${c.title}`,
+          shape: 'dot',
+          size: isSelected ? 22 : 16,
+          color: {
+            background: colorByStatus,
+            border: isSelected ? '#ffffff' : '#a59eff',
+            highlight: { background: '#857df2', border: '#ffffff' }
+          },
+          font: { color: '#f4f5fa', face: 'JetBrains Mono', size: 11 }
+        });
+
+        (c.tags || []).forEach(t => {
+          const tagId = `tag:${t}`;
+          if (!tagSet.has(tagId)) {
+            tagSet.add(tagId);
+            nodes.push({
+              id: tagId,
+              label: `#${t}`,
+              shape: 'diamond',
+              size: 11,
+              color: { background: '#1d1a38', border: '#857df2' },
+              font: { color: '#a5b4fc', face: 'JetBrains Mono', size: 10 }
+            });
           }
-        }
-      }
-      nodes.forEach(n => {
-        ctx.fillStyle = n.c.id === selectedId ? '#a59eff' : '#635bff';
-        ctx.beginPath(); ctx.arc(n.x, n.y, 16, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#f4f5fa'; ctx.font = '11px "JetBrains Mono"'; ctx.textAlign = 'center';
-        ctx.fillText(n.c.case_code, n.x, n.y + 30);
+          edges.push({
+            from: `case:${c.id}`,
+            to: tagId,
+            color: { color: 'rgba(133,125,242,0.45)', highlight: '#ffffff' },
+            width: 1.5
+          });
+        });
       });
-      canvas.onclick = (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const px = (e.clientX - rect.left) * (canvas.width / rect.width);
-        const py = (e.clientY - rect.top) * (canvas.height / rect.height);
-        const hit = nodes.find(n => Math.hypot(n.x - px, n.y - py) < 24);
-        if (hit) { selectedId = hit.c.id; switchView('archive'); renderArchive(); }
+
+      const data = { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) };
+      const options = {
+        autoResize: true,
+        physics: {
+          barnesHut: { gravitationalConstant: -2400, springLength: 110, springConstant: 0.04 }
+        },
+        interaction: { hover: true, tooltipDelay: 120 }
       };
+
+      if (graphInstance) graphInstance.destroy();
+      graphInstance = new vis.Network(container, data, options);
+      graphInstance.on('click', (params) => {
+        if (!params.nodes.length) return;
+        const nid = params.nodes[0];
+        if (nid.startsWith('case:')) {
+          selectedId = nid.replace('case:', '');
+          switchView('archive');
+          renderArchive();
+        } else if (nid.startsWith('tag:')) {
+          setTagFilter(nid.replace('tag:', ''));
+          switchView('archive');
+        }
+      });
     }
 
     function renderMap() {
-      const wrap = document.getElementById('map-wrap');
-      wrap.querySelectorAll('.map-pin').forEach(p => p.remove());
+      const container = document.getElementById('leaflet-map');
+      if (!container || typeof L === 'undefined') return;
+
+      if (!mapInstance) {
+        mapInstance = L.map(container, { zoomControl: true, attributionControl: false }).setView([35.6762, 139.6503], 3);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          subdomains: 'abcd',
+          maxZoom: 19
+        }).addTo(mapInstance);
+        mapMarkersLayer = L.layerGroup().addTo(mapInstance);
+      }
+
+      mapMarkersLayer.clearLayers();
+      const bounds = [];
+
       cases.forEach(c => {
         let lat = c.lat, lng = c.lng;
         if ((lat == null || lng == null) && c.location) {
@@ -879,16 +918,29 @@
           if (key) [lat, lng] = CITY_COORDS[key];
         }
         if (lat == null || lng == null) return;
-        const x = ((Number(lng) + 180) / 360) * 100;
-        const y = ((90 - Number(lat)) / 180) * 100;
-        const pin = document.createElement('div');
-        pin.className = 'map-pin';
-        pin.style.left = `${Math.max(4, Math.min(96, x))}%`;
-        pin.style.top = `${Math.max(8, Math.min(94, y))}%`;
-        pin.innerHTML = `<div class="map-pin-label">${escapeHtml(c.case_code)}</div><div class="map-pin-dot"></div>`;
-        pin.onclick = () => { selectedId = c.id; switchView('archive'); renderArchive(); };
-        wrap.appendChild(pin);
+
+        const color = c.status === 'CLASSIFIED' ? '#ef4444' : c.status === 'DECLASSIFIED' ? '#10b981' : '#635bff';
+        const marker = L.circleMarker([Number(lat), Number(lng)], {
+          radius: 8,
+          fillColor: color,
+          color: '#ffffff',
+          weight: 2,
+          fillOpacity: 0.92
+        }).addTo(mapMarkersLayer);
+
+        marker.bindTooltip(`${c.case_code} — ${c.title}`, { direction: 'top', className: 'kio-tooltip' });
+        marker.on('click', () => {
+          selectedId = c.id;
+          switchView('archive');
+          renderArchive();
+        });
+        bounds.push([Number(lat), Number(lng)]);
       });
+
+      setTimeout(() => {
+        mapInstance.invalidateSize();
+        if (bounds.length) mapInstance.fitBounds(bounds, { padding: [50, 50], maxZoom: 6 });
+      }, 80);
     }
 
     function renderAudit() {
@@ -903,7 +955,10 @@
     }
 
     function renderAll() {
-      renderStats(); renderArchive(); renderTimeline(); renderGraph(); renderMap(); renderAudit();
+      renderStats(); renderArchive(); renderTimeline();
+      if (activeView === 'graph') renderGraph();
+      if (activeView === 'map') renderMap();
+      renderAudit();
     }
 
     function switchView(view) {
