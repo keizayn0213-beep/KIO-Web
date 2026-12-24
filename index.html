@@ -427,24 +427,26 @@
       const apiKey = localStorage.getItem(AI_KEY_STORAGE);
       if (!apiKey) return null;
 
-      const promptText = `You are an OSINT intelligence analyst for "KIO // Kei Intelligence Office".
-Summarize and structure the following raw notes/article text into a concise, high-signal Markdown intelligence brief in Japanese (keep proper nouns and technical terms accurate).
+      const promptText = `You are a concise OSINT analyst for "KIO // Kei Intelligence Office".
+Summarize the raw notes/article below into a VERY CONCISE bilingual (Japanese & English) intelligence brief. Keep each bullet to 1 short sentence.
 
 Title: ${title}
 Location: ${location}
 Raw Notes / Article:
 ${rawNotes}
 
-Output ONLY Markdown using this structure:
-# INTELLIGENCE BRIEF // ${title}
-## 1. Executive Summary
-(2-3 sentences)
-## 2. Key Facts & Timeline
-- (bullet points)
-## 3. Analytical Hypotheses & Implications
-> (key insight)
-## 4. Verification Leads
-- (what to cross-check next)`;
+Output ONLY Markdown using this exact structure:
+# BRIEF // ${title}
+
+## Summary (JP)
+- **概要:** (1-2 short sentences in Japanese)
+- **要点:** (2-3 ultra-concise bullet points in Japanese)
+- **示唆:** (1 short sentence on why it matters)
+
+## Summary (EN)
+- **Overview:** (1-2 short sentences in English)
+- **Key Points:** (2-3 ultra-concise bullet points in English)
+- **Implication:** (1 short sentence on why it matters)`;
 
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${AI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`, {
         method: 'POST',
