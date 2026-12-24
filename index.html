@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KIO // Kei Intelligence Office</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23050508'/%3E%3Cpath d='M22 14H36V40L22 52V14Z' fill='%234A4291'/%3E%3Cpath d='M22 60L62 14H80L38 62V86H22V60Z' fill='%23635BFF'/%3E%3Cpath d='M51 54L64 42L82 86H64L51 54Z' fill='%234A4291'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23050508'/%3E%3Cpath d='M22 14H36V40L22 52V14Z' fill='%234A4291'/%3E%3Cpath d='M22 60L62 14H80L38 62V86H22V60Z' fill='%23635BFF'/%3E%3Cpath d='M51 54L64 42L82 86H64L51 54Z' fill='%234A4291'/%3E%3C/svg%3E" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -25,9 +25,6 @@
       --text-main: #f4f5fa;
       --text-muted: #8f90ad;
       --text-dim: #565875;
-      --status-classified: #ef4444;
-      --status-active: #635bff;
-      --status-declassified: #10b981;
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-mono: 'JetBrains Mono', monospace;
     }
@@ -54,562 +51,288 @@
     ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: var(--accent-deep); }
 
-    .kio-logo {
-      display: block;
-      filter: drop-shadow(0 0 14px rgba(99, 91, 255, 0.35));
-    }
+    .kio-logo { display: block; filter: drop-shadow(0 0 14px rgba(99, 91, 255, 0.35)); }
 
-    .hud-frame {
-      position: relative;
-    }
-    .hud-frame::before,
-    .hud-frame::after {
-      content: '';
-      position: absolute;
-      width: 14px;
-      height: 14px;
-      border-color: var(--accent-soft);
-      border-style: solid;
-      pointer-events: none;
-      opacity: 0.75;
+    .hud-frame { position: relative; }
+    .hud-frame::before, .hud-frame::after {
+      content: ''; position: absolute; width: 14px; height: 14px;
+      border-color: var(--accent-soft); border-style: solid; pointer-events: none; opacity: 0.75;
     }
     .hud-frame::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
     .hud-frame::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
 
-    /* AUTH SCREEN */
-    #auth-screen {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-    }
-
+    /* AUTH */
+    #auth-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
     .auth-card {
-      width: 100%;
-      max-width: 430px;
+      width: 100%; max-width: 430px;
       background: linear-gradient(180deg, rgba(14, 14, 26, 0.94) 0%, rgba(8, 8, 15, 0.96) 100%);
       border: 1px solid var(--border-strong);
-      box-shadow:
-        0 24px 80px rgba(0, 0, 0, 0.65),
-        0 0 0 1px rgba(99, 91, 255, 0.08) inset,
-        0 0 60px var(--accent-glow);
-      padding: 42px 34px;
-      backdrop-filter: blur(12px);
+      box-shadow: 0 24px 80px rgba(0,0,0,0.65), 0 0 60px var(--accent-glow);
+      padding: 42px 34px; backdrop-filter: blur(12px);
     }
-
-    .auth-header {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      margin-bottom: 32px;
-    }
-
+    .auth-header { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 32px; }
     .auth-badge {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.22em;
-      color: var(--accent-soft);
+      font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.22em; color: var(--accent-soft);
       border: 1px solid rgba(124, 115, 230, 0.35);
       background: linear-gradient(90deg, rgba(99, 91, 255, 0.16), rgba(74, 66, 145, 0.08));
-      padding: 5px 12px;
-      margin-top: 18px;
-      margin-bottom: 12px;
+      padding: 5px 12px; margin-top: 18px; margin-bottom: 12px;
     }
+    .auth-title { font-family: var(--font-mono); font-size: 14px; letter-spacing: 0.18em; font-weight: 700; }
+    .auth-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
 
-    .auth-title {
-      font-family: var(--font-mono);
-      font-size: 14px;
-      letter-spacing: 0.18em;
-      color: var(--text-main);
-      font-weight: 700;
-    }
-
-    .auth-subtitle {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-top: 6px;
-    }
-
-    .form-group { margin-bottom: 16px; }
+    .form-group { margin-bottom: 15px; }
     .form-label {
-      display: block;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.14em;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      margin-bottom: 7px;
+      display: block; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em;
+      color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px;
     }
-
     .input, .textarea, .select {
-      width: 100%;
-      background: rgba(5, 5, 8, 0.85);
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      font-family: var(--font-mono);
-      font-size: 13px;
-      padding: 11px 13px;
-      outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+      width: 100%; background: rgba(5, 5, 8, 0.85); border: 1px solid var(--border);
+      color: var(--text-main); font-family: var(--font-mono); font-size: 13px;
+      padding: 10px 12px; outline: none; transition: border-color 0.2s, box-shadow 0.2s;
     }
-
     .input:focus, .textarea:focus, .select:focus {
-      border-color: var(--accent);
-      background: rgba(10, 10, 19, 0.96);
+      border-color: var(--accent); background: rgba(10, 10, 19, 0.96);
       box-shadow: 0 0 0 3px rgba(99, 91, 255, 0.16);
     }
-
-    .textarea { resize: vertical; min-height: 190px; line-height: 1.65; }
+    .textarea { resize: vertical; min-height: 200px; line-height: 1.65; }
 
     .btn {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      letter-spacing: 0.13em;
-      text-transform: uppercase;
-      padding: 10px 16px;
-      border: 1px solid var(--border-strong);
+      font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+      padding: 9px 14px; border: 1px solid var(--border-strong);
       background: linear-gradient(180deg, rgba(20, 20, 37, 0.92), rgba(12, 12, 24, 0.95));
-      color: var(--text-main);
-      cursor: pointer;
-      transition: all 0.18s ease;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      white-space: nowrap;
+      color: var(--text-main); cursor: pointer; transition: all 0.18s ease;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
     }
-
-    .btn:hover {
-      background: var(--bg-hover);
-      border-color: var(--accent-soft);
-      transform: translateY(-1px);
-    }
-
+    .btn:hover { background: var(--bg-hover); border-color: var(--accent-soft); transform: translateY(-1px); }
     .btn:active { transform: translateY(0); }
-
+    .btn-sm { font-size: 10px; padding: 6px 10px; }
     .btn-primary {
       background: linear-gradient(135deg, #6b63ff 0%, #4d44d6 100%);
-      border-color: rgba(133, 125, 242, 0.65);
-      color: #fff;
-      font-weight: 600;
+      border-color: rgba(133, 125, 242, 0.65); color: #fff; font-weight: 600;
       box-shadow: 0 4px 20px rgba(99, 91, 255, 0.28);
     }
-
     .btn-primary:hover {
       background: linear-gradient(135deg, #7c75ff 0%, #5b52e6 100%);
-      border-color: #a59eff;
-      box-shadow: 0 6px 26px rgba(99, 91, 255, 0.42);
+      border-color: #a59eff; box-shadow: 0 6px 26px rgba(99, 91, 255, 0.42);
     }
-
-    .btn-danger {
-      border-color: rgba(239, 68, 68, 0.38);
-      color: #fca5a5;
-      background: rgba(239, 68, 68, 0.06);
-    }
-    .btn-danger:hover {
-      background: rgba(239, 68, 68, 0.18);
-      border-color: #ef4444;
-      color: #fecaca;
-    }
-
+    .btn-danger { border-color: rgba(239, 68, 68, 0.38); color: #fca5a5; background: rgba(239, 68, 68, 0.06); }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.18); border-color: #ef4444; }
+    .btn-pin.pinned { border-color: #fbbf24; color: #fde68a; background: rgba(251, 191, 36, 0.12); }
     .btn-full { width: 100%; padding: 13px; }
 
     .auth-error {
-      margin-top: 14px;
-      padding: 11px 13px;
-      background: rgba(239, 68, 68, 0.12);
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      color: #fca5a5;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      display: none;
+      margin-top: 14px; padding: 11px 13px; background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5;
+      font-family: var(--font-mono); font-size: 11px; display: none;
     }
 
-    /* MAIN APP */
+    /* MAIN */
     #app-screen { display: none; min-height: 100vh; flex-direction: column; }
-
     .topbar {
-      height: 68px;
-      background: rgba(6, 6, 12, 0.84);
-      backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 28px;
-      position: sticky;
-      top: 0;
-      z-index: 20;
+      height: 68px; background: rgba(6, 6, 12, 0.84); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border); display: flex; align-items: center;
+      justify-content: space-between; padding: 0 28px; position: sticky; top: 0; z-index: 20;
     }
-
     .topbar::after {
-      content: '';
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: -1px;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(99, 91, 255, 0.45), transparent);
-      pointer-events: none;
+      content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(99, 91, 255, 0.45), transparent); pointer-events: none;
     }
-
     .brand { display: flex; align-items: center; gap: 14px; }
     .brand-text { display: flex; flex-direction: column; gap: 2px; }
-    .brand-name {
-      font-family: var(--font-mono);
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.16em;
-    }
-    .brand-sub {
-      font-family: var(--font-mono);
-      font-size: 9px;
-      letter-spacing: 0.2em;
-      color: var(--text-muted);
-    }
+    .brand-name { font-family: var(--font-mono); font-size: 13px; font-weight: 700; letter-spacing: 0.16em; }
+    .brand-sub { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.2em; color: var(--text-muted); }
 
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-    }
-
+    .topbar-right { display: flex; align-items: center; gap: 14px; }
     .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.14em;
-      color: #a5b4fc;
-      padding: 5px 10px;
-      border: 1px solid rgba(99, 91, 255, 0.3);
-      background: rgba(99, 91, 255, 0.09);
+      display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-mono);
+      font-size: 10px; letter-spacing: 0.14em; color: #a5b4fc; padding: 5px 10px;
+      border: 1px solid rgba(99, 91, 255, 0.3); background: rgba(99, 91, 255, 0.09);
     }
-
-    .status-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #10b981;
-      box-shadow: 0 0 8px #10b981;
-    }
-
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981; }
     .clocks {
-      display: flex;
-      gap: 14px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-muted);
-      padding: 6px 12px;
-      background: rgba(10, 10, 19, 0.75);
-      border: 1px solid var(--border);
+      display: flex; gap: 12px; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);
+      padding: 6px 12px; background: rgba(10, 10, 19, 0.75); border: 1px solid var(--border);
     }
     .clocks span b { color: var(--text-main); font-weight: 600; }
 
-    .container {
-      width: 100%;
-      max-width: 1380px;
-      margin: 0 auto;
-      padding: 26px 28px 36px;
-      flex: 1;
-    }
+    .container { width: 100%; max-width: 1400px; margin: 0 auto; padding: 24px 28px 36px; flex: 1; }
 
-    /* STATS BAR */
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-      margin-bottom: 20px;
-    }
-
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
     .stat-card {
       background: linear-gradient(180deg, rgba(13, 13, 25, 0.9), rgba(8, 8, 16, 0.92));
-      border: 1px solid var(--border);
-      padding: 18px 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      transition: border-color 0.2s;
+      border: 1px solid var(--border); padding: 16px 20px;
+      display: flex; justify-content: space-between; align-items: center;
     }
-    .stat-card:hover { border-color: var(--border-strong); }
-    .stat-label {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.16em;
-      color: var(--text-muted);
-    }
-    .stat-val {
-      font-family: var(--font-mono);
-      font-size: 24px;
-      font-weight: 700;
-      color: var(--text-main);
-    }
+    .stat-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em; color: var(--text-muted); }
+    .stat-val { font-family: var(--font-mono); font-size: 24px; font-weight: 700; }
 
-    /* CONTROLS */
-    .controls {
-      display: flex;
-      gap: 12px;
-      margin-bottom: 22px;
-      flex-wrap: wrap;
-    }
-    .search-box { flex: 1; min-width: 240px; }
-    .filter-select { width: 190px; }
+    .controls { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+    .search-box { flex: 1; min-width: 220px; }
+    .filter-select { width: 170px; }
 
-    /* WORKSPACE */
-    .workspace {
-      display: grid;
-      grid-template-columns: 390px 1fr;
-      gap: 22px;
-      align-items: start;
+    .active-tag-bar {
+      display: none; align-items: center; gap: 10px; margin-bottom: 14px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--accent-soft);
     }
+    .active-tag-bar.show { display: flex; }
 
+    .workspace { display: grid; grid-template-columns: 390px 1fr; gap: 22px; align-items: start; }
     .case-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      max-height: calc(100vh - 255px);
-      overflow-y: auto;
-      padding-right: 4px;
+      display: flex; flex-direction: column; gap: 10px;
+      max-height: calc(100vh - 265px); overflow-y: auto; padding-right: 4px;
     }
-
     .case-card {
       background: linear-gradient(180deg, rgba(12, 12, 23, 0.88), rgba(8, 8, 15, 0.92));
-      border: 1px solid var(--border);
-      padding: 17px 18px;
-      cursor: pointer;
-      transition: all 0.18s ease;
-      position: relative;
+      border: 1px solid var(--border); padding: 16px 18px; cursor: pointer; transition: all 0.18s ease;
     }
-    .case-card:hover {
-      border-color: var(--border-strong);
-      background: var(--bg-panel);
-      transform: translateX(2px);
-    }
+    .case-card:hover { border-color: var(--border-strong); background: var(--bg-panel); transform: translateX(2px); }
     .case-card.active {
       border-color: rgba(133, 125, 242, 0.7);
       background: linear-gradient(90deg, rgba(99, 91, 255, 0.12), rgba(14, 14, 27, 0.96));
-      box-shadow: inset 3px 0 0 var(--accent), 0 8px 28px rgba(0, 0, 0, 0.35);
+      box-shadow: inset 3px 0 0 var(--accent), 0 8px 28px rgba(0,0,0,0.35);
     }
-
-    .case-card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-
-    .case-code {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--accent-soft);
-      font-weight: 600;
-      letter-spacing: 0.08em;
-    }
+    .case-card.pinned { border-top: 2px solid rgba(251, 191, 36, 0.55); }
+    .case-card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+    .case-code { font-family: var(--font-mono); font-size: 11px; color: var(--accent-soft); font-weight: 600; letter-spacing: 0.08em; }
+    .pin-indicator { color: #fbbf24; font-family: var(--font-mono); font-size: 10px; margin-right: 4px; }
 
     .status-badge {
-      font-family: var(--font-mono);
-      font-size: 9px;
-      letter-spacing: 0.12em;
-      padding: 3px 8px;
-      border: 1px solid;
-      text-transform: uppercase;
+      font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.12em;
+      padding: 3px 8px; border: 1px solid; text-transform: uppercase;
     }
     .status-CLASSIFIED { color: #fca5a5; border-color: rgba(239, 68, 68, 0.42); background: rgba(239, 68, 68, 0.12); }
     .status-ACTIVE { color: #c7d2fe; border-color: rgba(99, 91, 255, 0.5); background: rgba(99, 91, 255, 0.16); }
     .status-DECLASSIFIED { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.42); background: rgba(16, 185, 129, 0.12); }
 
-    .case-title { font-size: 14px; font-weight: 600; margin-bottom: 6px; line-height: 1.4; }
+    .case-title { font-size: 14px; font-weight: 600; margin-bottom: 5px; line-height: 1.4; }
     .case-summary {
-      font-size: 12px;
-      color: var(--text-muted);
-      line-height: 1.55;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+      font-size: 12px; color: var(--text-muted); line-height: 1.5;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     }
-
-    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     .tag {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--text-muted);
-      background: rgba(5, 5, 8, 0.72);
-      border: 1px solid var(--border);
-      padding: 2px 7px;
+      font-family: var(--font-mono); font-size: 10px; color: var(--text-muted);
+      background: rgba(5, 5, 8, 0.72); border: 1px solid var(--border); padding: 2px 7px;
+      cursor: pointer; transition: all 0.15s;
     }
+    .tag:hover { border-color: var(--accent-soft); color: var(--text-main); }
 
     /* VIEWER */
     .viewer {
       background: linear-gradient(180deg, rgba(11, 11, 21, 0.94), rgba(7, 7, 14, 0.96));
-      border: 1px solid var(--border);
-      padding: 32px;
-      min-height: 540px;
+      border: 1px solid var(--border); padding: 30px; min-height: 540px;
       box-shadow: 0 18px 60px rgba(0, 0, 0, 0.4);
     }
-
     .viewer-empty {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 460px;
-      color: var(--text-dim);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      letter-spacing: 0.16em;
-      text-align: center;
-      gap: 12px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      height: 460px; color: var(--text-dim); font-family: var(--font-mono);
+      font-size: 12px; letter-spacing: 0.16em; text-align: center; gap: 12px;
     }
-
     .viewer-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 18px;
-      padding-bottom: 22px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 24px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 18px;
+      padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 20px; flex-wrap: wrap;
     }
-
-    .viewer-meta {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 10px;
+    .viewer-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .meta-chip {
+      font-family: var(--font-mono); font-size: 10px; color: var(--text-muted);
+      background: rgba(5, 5, 8, 0.75); border: 1px solid var(--border); padding: 3px 8px;
     }
-
-    .viewer-title { font-size: 23px; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
-    .viewer-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .viewer-title { font-size: 22px; font-weight: 700; line-height: 1.3; }
+    .viewer-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
     .viewer-section-label {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.18em;
-      color: var(--accent-soft);
-      text-transform: uppercase;
-      margin-bottom: 9px;
+      font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.18em;
+      color: var(--accent-soft); text-transform: uppercase; margin-bottom: 9px;
     }
-
     .viewer-summary-box {
-      background: rgba(5, 5, 9, 0.85);
-      border: 1px solid var(--border);
-      border-left: 2px solid var(--accent-deep);
-      padding: 15px 18px;
-      font-size: 13px;
-      color: var(--text-main);
-      line-height: 1.65;
-      margin-bottom: 26px;
+      background: rgba(5, 5, 9, 0.85); border: 1px solid var(--border);
+      border-left: 2px solid var(--accent-deep); padding: 14px 18px;
+      font-size: 13px; line-height: 1.65; margin-bottom: 24px;
     }
 
-    .viewer-body {
-      font-family: var(--font-mono);
-      font-size: 13px;
-      line-height: 1.8;
-      color: #dcddf0;
-      white-space: pre-wrap;
-      word-break: break-word;
+    /* MARKDOWN BODY */
+    .viewer-body { font-family: var(--font-sans); font-size: 14px; line-height: 1.75; color: #dcddf0; }
+    .viewer-body h1, .viewer-body h2, .viewer-body h3 {
+      font-family: var(--font-mono); color: var(--text-main); margin: 18px 0 8px; letter-spacing: 0.04em;
+    }
+    .viewer-body h1 { font-size: 18px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .viewer-body h2 { font-size: 15px; color: var(--accent-soft); }
+    .viewer-body h3 { font-size: 13px; }
+    .viewer-body p { margin-bottom: 10px; }
+    .viewer-body ul { margin: 8px 0 12px 20px; }
+    .viewer-body li { margin-bottom: 4px; }
+    .viewer-body blockquote {
+      border-left: 3px solid var(--accent); padding: 6px 14px; margin: 10px 0;
+      background: rgba(99, 91, 255, 0.06); color: var(--text-muted); font-style: italic;
+    }
+    .viewer-body code {
+      font-family: var(--font-mono); font-size: 12px; background: rgba(99, 91, 255, 0.14);
+      padding: 2px 5px; color: #c7d2fe;
     }
 
     .viewer-footer {
-      margin-top: 32px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--text-dim);
+      margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      font-family: var(--font-mono); font-size: 10px; color: var(--text-dim);
     }
 
     /* MODAL */
     .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(3, 3, 7, 0.84);
-      backdrop-filter: blur(6px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 50;
+      position: fixed; inset: 0; background: rgba(3, 3, 7, 0.84); backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50;
     }
     .modal-backdrop.open { display: flex; }
-
     .modal {
-      width: 100%;
-      max-width: 700px;
-      background: linear-gradient(180deg, #10101f 0%, #090912 100%);
-      border: 1px solid var(--border-strong);
-      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.75), 0 0 40px var(--accent-dim);
-      max-height: 92vh;
-      overflow-y: auto;
-      padding: 30px;
+      width: 100%; max-width: 720px; background: linear-gradient(180deg, #10101f 0%, #090912 100%);
+      border: 1px solid var(--border-strong); box-shadow: 0 28px 90px rgba(0,0,0,0.75);
+      max-height: 92vh; overflow-y: auto; padding: 28px;
     }
-
     .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 22px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
     }
+    .modal-title { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.16em; }
+    .template-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 
-    .modal-title {
-      font-family: var(--font-mono);
-      font-size: 13px;
-      letter-spacing: 0.16em;
-      color: var(--text-main);
+    /* COMMAND PALETTE */
+    .cmd-box { max-width: 540px; padding: 20px; }
+    .cmd-list { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; max-height: 300px; overflow-y: auto; }
+    .cmd-item {
+      display: flex; justify-content: space-between; align-items: center; padding: 10px 12px;
+      background: rgba(5, 5, 8, 0.7); border: 1px solid var(--border); cursor: pointer;
+      font-family: var(--font-mono); font-size: 12px; color: var(--text-main);
     }
+    .cmd-item:hover { border-color: var(--accent-soft); background: var(--bg-hover); }
 
-    .form-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-    }
-
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-      margin-top: 22px;
-    }
-
-    /* TOAST */
     #toast {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      background: rgba(14, 14, 27, 0.96);
-      border: 1px solid var(--accent-soft);
-      color: var(--text-main);
-      font-family: var(--font-mono);
-      font-size: 11px;
-      letter-spacing: 0.1em;
-      padding: 12px 18px;
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6), 0 0 24px var(--accent-dim);
-      opacity: 0;
-      transform: translateY(10px);
-      pointer-events: none;
-      transition: all 0.24s ease;
-      z-index: 100;
+      position: fixed; bottom: 24px; right: 24px; background: rgba(14, 14, 27, 0.96);
+      border: 1px solid var(--accent-soft); color: var(--text-main);
+      font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em;
+      padding: 12px 18px; box-shadow: 0 12px 36px rgba(0,0,0,0.6);
+      opacity: 0; transform: translateY(10px); pointer-events: none; transition: all 0.24s ease; z-index: 100;
     }
     #toast.show { opacity: 1; transform: translateY(0); }
+
+    @media print {
+      body { background: #fff !important; color: #000 !important; }
+      .topbar, .stats-grid, .controls, .case-list, .viewer-actions, .active-tag-bar, #toast { display: none !important; }
+      .workspace { display: block !important; }
+      .viewer { border: none !important; box-shadow: none !important; background: #fff !important; color: #000 !important; padding: 0 !important; }
+      .viewer-body, .viewer-summary-box, .viewer-title { color: #000 !important; }
+    }
 
     @media (max-width: 980px) {
       .workspace { grid-template-columns: 1fr; }
       .stats-grid { grid-template-columns: repeat(2, 1fr); }
       .clocks, .status-pill { display: none; }
+      .form-row-3 { grid-template-columns: 1fr; }
       .case-list { max-height: 360px; }
-      .topbar { padding: 0 18px; }
-      .container { padding: 18px; }
-      .viewer { padding: 22px; }
+      .topbar { padding: 0 16px; }
+      .container { padding: 16px; }
+      .viewer { padding: 20px; }
     }
   </style>
 </head>
@@ -627,7 +350,6 @@
         <div class="auth-title">KEI INTELLIGENCE OFFICE</div>
         <div class="auth-subtitle">Authenticate to enter the OSINT Archive</div>
       </div>
-
       <form id="login-form">
         <div class="form-group">
           <label class="form-label" for="login-email">Operator Email</label>
@@ -658,48 +380,44 @@
       </div>
 
       <div class="topbar-right">
-        <div class="status-pill">
-          <span class="status-dot"></span>
-          <span>LINK ONLINE</span>
-        </div>
+        <button id="btn-cmd" class="btn btn-sm" type="button" title="Command Palette">Ctrl+K</button>
+        <div class="status-pill"><span class="status-dot"></span><span>LINK ONLINE</span></div>
         <div class="clocks">
           <span>UTC <b id="clock-utc">--:--:--</b></span>
           <span>JST <b id="clock-jst">--:--:--</b></span>
         </div>
-        <button id="btn-logout" class="btn" type="button">Sign Out</button>
+        <button id="btn-logout" class="btn btn-sm" type="button">Sign Out</button>
       </div>
     </header>
 
     <main class="container">
       <div class="stats-grid">
-        <div class="stat-card hud-frame">
-          <span class="stat-label">TOTAL FILES</span>
-          <span class="stat-val" id="stat-total">0</span>
-        </div>
-        <div class="stat-card hud-frame">
-          <span class="stat-label">CLASSIFIED</span>
-          <span class="stat-val" id="stat-classified" style="color: #fca5a5;">0</span>
-        </div>
-        <div class="stat-card hud-frame">
-          <span class="stat-label">ACTIVE</span>
-          <span class="stat-val" id="stat-active" style="color: #a5b4fc;">0</span>
-        </div>
-        <div class="stat-card hud-frame">
-          <span class="stat-label">DECLASSIFIED</span>
-          <span class="stat-val" id="stat-declassified" style="color: #6ee7b7;">0</span>
-        </div>
+        <div class="stat-card hud-frame"><span class="stat-label">TOTAL FILES</span><span class="stat-val" id="stat-total">0</span></div>
+        <div class="stat-card hud-frame"><span class="stat-label">CLASSIFIED</span><span class="stat-val" id="stat-classified" style="color: #fca5a5;">0</span></div>
+        <div class="stat-card hud-frame"><span class="stat-label">ACTIVE</span><span class="stat-val" id="stat-active" style="color: #a5b4fc;">0</span></div>
+        <div class="stat-card hud-frame"><span class="stat-label">DECLASSIFIED</span><span class="stat-val" id="stat-declassified" style="color: #6ee7b7;">0</span></div>
       </div>
 
       <div class="controls">
-        <input id="search-input" class="input search-box" type="text" placeholder="Search code, title, tag, or brief..." />
+        <input id="search-input" class="input search-box" type="text" placeholder="Search code, title, tag, location, or brief..." />
         <select id="status-filter" class="select filter-select">
           <option value="ALL">STATUS: ALL</option>
           <option value="CLASSIFIED">CLASSIFIED</option>
           <option value="ACTIVE">ACTIVE</option>
           <option value="DECLASSIFIED">DECLASSIFIED</option>
         </select>
+        <select id="sort-select" class="select filter-select">
+          <option value="UPDATED">SORT: UPDATED</option>
+          <option value="CREATED">SORT: CREATED</option>
+          <option value="CODE">SORT: CASE #</option>
+        </select>
         <button id="btn-refresh" class="btn" type="button">Sync DB</button>
         <button id="btn-new-case" class="btn btn-primary" type="button">+ New Case</button>
+      </div>
+
+      <div class="active-tag-bar" id="active-tag-bar">
+        <span>TAG FILTER: <b id="active-tag-name"></b></span>
+        <button class="btn btn-sm" type="button" id="btn-clear-tag">Clear</button>
       </div>
 
       <div class="workspace">
@@ -714,12 +432,21 @@
     </main>
   </div>
 
+  <!-- CASE MODAL -->
   <div id="case-modal" class="modal-backdrop">
     <div class="modal hud-frame">
       <div class="modal-header">
         <span class="modal-title" id="modal-title">NEW CASE FILE</span>
-        <button class="btn" type="button" id="btn-close-modal">Close</button>
+        <button class="btn btn-sm" type="button" id="btn-close-modal">Close</button>
       </div>
+
+      <div class="template-bar">
+        <span class="form-label" style="margin:0;">TEMPLATES:</span>
+        <button class="btn btn-sm" type="button" data-tpl="corp">Corporate</button>
+        <button class="btn btn-sm" type="button" data-tpl="geo">Geopolitics</button>
+        <button class="btn btn-sm" type="button" data-tpl="mkt">Marketing</button>
+      </div>
+
       <form id="case-form">
         <input type="hidden" id="case-id" />
         <div class="form-row">
@@ -736,6 +463,31 @@
             </select>
           </div>
         </div>
+
+        <div class="form-row-3">
+          <div class="form-group">
+            <label class="form-label" for="case-reliability">Reliability</label>
+            <select id="case-reliability" class="select">
+              <option value="A">A — Verified</option>
+              <option value="B">B — Reliable</option>
+              <option value="C">C — Fairly Reliable</option>
+              <option value="D">D — Unverified</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="case-source-type">Source Type</label>
+            <select id="case-source-type" class="select">
+              <option value="PRIMARY">PRIMARY</option>
+              <option value="SECONDARY">SECONDARY</option>
+              <option value="OSINT">OSINT</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="case-location">Location / Region</label>
+            <input id="case-location" class="input" type="text" placeholder="Tokyo, JP" />
+          </div>
+        </div>
+
         <div class="form-group">
           <label class="form-label" for="case-title">Title / Target</label>
           <input id="case-title" class="input" type="text" placeholder="Target designation or operation name" required />
@@ -749,8 +501,8 @@
           <input id="case-summary" class="input" type="text" placeholder="Concise 1-2 line overview of findings" />
         </div>
         <div class="form-group">
-          <label class="form-label" for="case-body">Intelligence Brief</label>
-          <textarea id="case-body" class="textarea" placeholder="# CASE BRIEF&#10;1. Timeline of observed activity&#10;2. Structural strengths / vulnerabilities&#10;3. Market reaction&#10;4. Strategic hypotheses&#10;5. Unverified leads to corroborate"></textarea>
+          <label class="form-label" for="case-body">Intelligence Brief (Markdown supported)</label>
+          <textarea id="case-body" class="textarea" placeholder="# CASE BRIEF&#10;- Key finding&#10;> Source note"></textarea>
         </div>
         <div class="modal-actions">
           <button class="btn" type="button" id="btn-cancel-modal">Cancel</button>
@@ -760,16 +512,31 @@
     </div>
   </div>
 
+  <!-- COMMAND PALETTE -->
+  <div id="cmd-modal" class="modal-backdrop">
+    <div class="modal cmd-box hud-frame">
+      <input id="cmd-input" class="input" type="text" placeholder="Type a command or case code..." autocomplete="off" />
+      <div class="cmd-list" id="cmd-list"></div>
+    </div>
+  </div>
+
   <div id="toast"></div>
 
   <script>
     const SUPABASE_URL = 'https://dxclhbuphbmhuceuxrtm.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_g2iSoiify8WyGnrEzPx_SA_t0vcw1tc';
-
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const DRAFT_KEY = 'kio_case_draft_v1';
 
     let cases = [];
     let selectedId = null;
+    let activeTag = null;
+
+    const TEMPLATES = {
+      corp: `# CORPORATE INTELLIGENCE BRIEF\n\n## 1. Timeline of Observed Activity\n- \n\n## 2. Structural Strengths & Vulnerabilities\n- **Strength:** \n- **Vulnerability:** \n\n## 3. Market & Competitive Reaction\n- \n\n## 4. Strategic Hypotheses\n> \n\n## 5. Unverified Leads to Corroborate\n- `,
+      geo: `# GEOPOLITICAL ASSESSMENT\n\n## 1. Key Actors & Objectives\n- \n\n## 2. Regional Impact\n- \n\n## 3. Escalation / De-escalation Signals\n- \n\n## 4. Forecast (30–90 Days)\n> `,
+      mkt: `# MARKETING & GROWTH DOSSIER\n\n## 1. Target Audience & Positioning\n- \n\n## 2. Channel / Funnel Breakdown\n- \n\n## 3. Key Creative & Messaging\n- \n\n## 4. Actionable Takeaways\n- `
+    };
 
     const authScreen = document.getElementById('auth-screen');
     const appScreen = document.getElementById('app-screen');
@@ -780,7 +547,13 @@
     const viewerEl = document.getElementById('viewer');
     const searchInput = document.getElementById('search-input');
     const statusFilter = document.getElementById('status-filter');
+    const sortSelect = document.getElementById('sort-select');
+    const activeTagBar = document.getElementById('active-tag-bar');
+    const activeTagName = document.getElementById('active-tag-name');
     const modal = document.getElementById('case-modal');
+    const cmdModal = document.getElementById('cmd-modal');
+    const cmdInput = document.getElementById('cmd-input');
+    const cmdList = document.getElementById('cmd-list');
     const caseForm = document.getElementById('case-form');
     const toastEl = document.getElementById('toast');
 
@@ -792,38 +565,64 @@
 
     function escapeHtml(str = '') {
       return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function renderMarkdown(raw = '') {
+      const safe = escapeHtml(raw);
+      const lines = safe.split('\n');
+      let html = '';
+      let inList = false;
+      for (const line of lines) {
+        if (/^###\s+/.test(line)) {
+          if (inList) { html += '</ul>'; inList = false; }
+          html += `<h3>${formatInline(line.replace(/^###\s+/, ''))}</h3>`;
+        } else if (/^##\s+/.test(line)) {
+          if (inList) { html += '</ul>'; inList = false; }
+          html += `<h2>${formatInline(line.replace(/^##\s+/, ''))}</h2>`;
+        } else if (/^#\s+/.test(line)) {
+          if (inList) { html += '</ul>'; inList = false; }
+          html += `<h1>${formatInline(line.replace(/^#\s+/, ''))}</h1>`;
+        } else if (/^&gt;\s?/.test(line)) {
+          if (inList) { html += '</ul>'; inList = false; }
+          html += `<blockquote>${formatInline(line.replace(/^&gt;\s?/, ''))}</blockquote>`;
+        } else if (/^[-*]\s+/.test(line)) {
+          if (!inList) { html += '<ul>'; inList = true; }
+          html += `<li>${formatInline(line.replace(/^[-*]\s+/, ''))}</li>`;
+        } else if (line.trim() === '') {
+          if (inList) { html += '</ul>'; inList = false; }
+        } else {
+          if (inList) { html += '</ul>'; inList = false; }
+          html += `<p>${formatInline(line)}</p>`;
+        }
+      }
+      if (inList) html += '</ul>';
+      return html || '<p>Empty dossier.</p>';
+    }
+
+    function formatInline(s) {
+      return s
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>');
     }
 
     function updateClocks() {
       const now = new Date();
       document.getElementById('clock-utc').textContent = now.toISOString().substring(11, 19);
-      const jst = new Intl.DateTimeFormat('en-GB', {
-        timeZone: 'Asia/Tokyo',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false
+      document.getElementById('clock-jst').textContent = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
       }).format(now);
-      document.getElementById('clock-jst').textContent = jst;
     }
     setInterval(updateClocks, 1000);
     updateClocks();
 
     async function initSession() {
       const { data: { session } } = await sb.auth.getSession();
-      if (session) {
-        enterApp();
-      } else {
-        authScreen.style.display = 'flex';
-        appScreen.style.display = 'none';
-      }
+      if (session) enterApp();
+      else { authScreen.style.display = 'flex'; appScreen.style.display = 'none'; }
     }
-
     function enterApp() {
       authScreen.style.display = 'none';
       appScreen.style.display = 'flex';
@@ -835,59 +634,72 @@
       authError.style.display = 'none';
       loginBtn.textContent = 'VERIFYING...';
       loginBtn.disabled = true;
-
       const email = document.getElementById('login-email').value.trim();
       const password = document.getElementById('login-password').value;
-
       const { error } = await sb.auth.signInWithPassword({ email, password });
       loginBtn.textContent = 'INITIALIZE SESSION';
       loginBtn.disabled = false;
-
       if (error) {
         authError.textContent = `ACCESS DENIED: ${error.message}`;
         authError.style.display = 'block';
         return;
       }
-
       showToast('ACCESS GRANTED // SESSION ACTIVE');
       enterApp();
     });
 
     document.getElementById('btn-logout').addEventListener('click', async () => {
       await sb.auth.signOut();
-      cases = [];
-      selectedId = null;
-      authScreen.style.display = 'flex';
-      appScreen.style.display = 'none';
+      cases = []; selectedId = null; activeTag = null;
+      authScreen.style.display = 'flex'; appScreen.style.display = 'none';
       showToast('SESSION TERMINATED');
     });
 
     async function fetchCases() {
-      const { data, error } = await sb
-        .from('cases')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        showToast(`SYNC ERROR: ${error.message}`);
-        return;
-      }
+      const { data, error } = await sb.from('cases').select('*').order('created_at', { ascending: false });
+      if (error) { showToast(`SYNC ERROR: ${error.message}`); return; }
       cases = data || [];
-      if (cases.length > 0 && !cases.some(c => c.id === selectedId)) {
-        selectedId = cases[0].id;
-      }
+      if (cases.length > 0 && !cases.some(c => c.id === selectedId)) selectedId = cases[0].id;
       render();
     }
 
     function getFilteredCases() {
       const q = searchInput.value.trim().toLowerCase();
       const st = statusFilter.value;
-      return cases.filter(c => {
+      const sort = sortSelect.value;
+      let list = cases.filter(c => {
         if (st !== 'ALL' && c.status !== st) return false;
+        if (activeTag && !(c.tags || []).includes(activeTag)) return false;
         if (!q) return true;
-        const hay = [c.case_code, c.title, c.summary, c.body, (c.tags || []).join(' ')].join(' ').toLowerCase();
+        const hay = [c.case_code, c.title, c.summary, c.body, c.location, (c.tags || []).join(' ')].join(' ').toLowerCase();
         return hay.includes(q);
       });
+      list.sort((a, b) => {
+        if (!!b.is_pinned !== !!a.is_pinned) return b.is_pinned ? 1 : -1;
+        if (sort === 'CODE') return (a.case_code || '').localeCompare(b.case_code || '');
+        if (sort === 'CREATED') return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+        return new Date(b.updated_at || 0) - new Date(a.updated_at || 0);
+      });
+      return list;
+    }
+
+    function setTagFilter(tag) {
+      activeTag = tag;
+      if (tag) {
+        activeTagBar.classList.add('show');
+        activeTagName.textContent = `#${tag}`;
+      } else {
+        activeTagBar.classList.remove('show');
+      }
+      render();
+    }
+
+    function downloadFile(filename, content, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
     }
 
     function renderStats() {
@@ -905,19 +717,24 @@
         caseListEl.innerHTML = `<div class="case-card" style="cursor:default;color:var(--text-dim);font-family:var(--font-mono);font-size:11px;text-align:center;">NO MATCHING CASE FILES</div>`;
       } else {
         caseListEl.innerHTML = filtered.map(c => `
-          <div class="case-card ${c.id === selectedId ? 'active' : ''}" data-id="${c.id}">
+          <div class="case-card ${c.id === selectedId ? 'active' : ''} ${c.is_pinned ? 'pinned' : ''}" data-id="${c.id}">
             <div class="case-card-top">
-              <span class="case-code">${escapeHtml(c.case_code)}</span>
+              <span class="case-code">${c.is_pinned ? '<span class="pin-indicator">★</span>' : ''}${escapeHtml(c.case_code)}</span>
               <span class="status-badge status-${escapeHtml(c.status)}">${escapeHtml(c.status)}</span>
             </div>
             <div class="case-title">${escapeHtml(c.title)}</div>
             <div class="case-summary">${escapeHtml(c.summary || 'No summary logged.')}</div>
-            ${(c.tags && c.tags.length) ? `<div class="tags">${c.tags.map(t => `<span class="tag">#${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+            ${(c.tags && c.tags.length) ? `<div class="tags">${c.tags.map(t => `<span class="tag" data-tag="${escapeHtml(t)}">#${escapeHtml(t)}</span>`).join('')}</div>` : ''}
           </div>
         `).join('');
 
         caseListEl.querySelectorAll('.case-card[data-id]').forEach(el => {
-          el.addEventListener('click', () => {
+          el.addEventListener('click', (e) => {
+            if (e.target.dataset.tag) {
+              e.stopPropagation();
+              setTagFilter(e.target.dataset.tag);
+              return;
+            }
             selectedId = el.dataset.id;
             render();
           });
@@ -926,11 +743,7 @@
 
       const current = cases.find(c => c.id === selectedId);
       if (!current) {
-        viewerEl.innerHTML = `
-          <div class="viewer-empty">
-            <div>NO DOSSIER SELECTED</div>
-            <div style="font-size:11px;">Select a case file from the archive or initialize a new case.</div>
-          </div>`;
+        viewerEl.innerHTML = `<div class="viewer-empty"><div>NO DOSSIER SELECTED</div><div style="font-size:11px;">Select a case file from the archive or initialize a new case.</div></div>`;
         return;
       }
 
@@ -941,39 +754,65 @@
             <div class="viewer-meta">
               <span class="case-code" style="font-size:12px;">${escapeHtml(current.case_code)}</span>
               <span class="status-badge status-${escapeHtml(current.status)}">${escapeHtml(current.status)}</span>
+              <span class="meta-chip">REL: ${escapeHtml(current.reliability || 'B')}</span>
+              <span class="meta-chip">${escapeHtml(current.source_type || 'PRIMARY')}</span>
+              ${current.location ? `<span class="meta-chip">LOC: ${escapeHtml(current.location)}</span>` : ''}
             </div>
             <h1 class="viewer-title">${escapeHtml(current.title)}</h1>
-            ${(current.tags && current.tags.length) ? `<div class="tags">${current.tags.map(t => `<span class="tag">#${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+            ${(current.tags && current.tags.length) ? `<div class="tags">${current.tags.map(t => `<span class="tag" data-vtag="${escapeHtml(t)}">#${escapeHtml(t)}</span>`).join('')}</div>` : ''}
           </div>
           <div class="viewer-actions">
-            <button class="btn" type="button" id="btn-copy-brief">Copy</button>
-            <button class="btn" type="button" id="btn-cycle-status">Status</button>
-            <button class="btn" type="button" id="btn-edit-case">Edit</button>
-            <button class="btn btn-danger" type="button" id="btn-delete-case">Delete</button>
+            <button class="btn btn-sm btn-pin ${current.is_pinned ? 'pinned' : ''}" type="button" id="btn-pin-case">${current.is_pinned ? 'Pinned' : 'Pin'}</button>
+            <button class="btn btn-sm" type="button" id="btn-copy-brief">Copy</button>
+            <button class="btn btn-sm" type="button" id="btn-exp-md">.MD</button>
+            <button class="btn btn-sm" type="button" id="btn-exp-json">.JSON</button>
+            <button class="btn btn-sm" type="button" id="btn-print">PDF</button>
+            <button class="btn btn-sm" type="button" id="btn-cycle-status">Status</button>
+            <button class="btn btn-sm" type="button" id="btn-edit-case">Edit</button>
+            <button class="btn btn-sm btn-danger" type="button" id="btn-delete-case">Delete</button>
           </div>
         </div>
         <div class="viewer-section-label">Executive Summary</div>
         <div class="viewer-summary-box">${escapeHtml(current.summary || 'No summary provided.')}</div>
         <div class="viewer-section-label">Intelligence Brief</div>
-        <div class="viewer-body">${escapeHtml(current.body || 'Empty dossier.')}</div>
+        <div class="viewer-body">${renderMarkdown(current.body || '')}</div>
         <div class="viewer-footer">
           <span>ID: ${escapeHtml(current.id)}</span>
           <span>LAST UPDATED: ${escapeHtml(updated)}</span>
         </div>
       `;
 
-      document.getElementById('btn-copy-brief').addEventListener('click', () => {
-        const text = `${current.case_code} — ${current.title}\nStatus: ${current.status}\n\n${current.summary || ''}\n\n${current.body || ''}`;
-        navigator.clipboard.writeText(text).then(() => showToast('BRIEF COPIED TO CLIPBOARD'));
+      viewerEl.querySelectorAll('[data-vtag]').forEach(el => {
+        el.addEventListener('click', () => setTagFilter(el.dataset.vtag));
       });
+
+      document.getElementById('btn-pin-case').addEventListener('click', async () => {
+        const { error } = await sb.from('cases').update({ is_pinned: !current.is_pinned, updated_at: new Date().toISOString() }).eq('id', current.id);
+        if (error) return showToast(`PIN ERROR: ${error.message}`);
+        showToast(current.is_pinned ? 'UNPINNED' : 'PINNED TO TOP');
+        fetchCases();
+      });
+
+      document.getElementById('btn-copy-brief').addEventListener('click', () => {
+        const text = `${current.case_code} — ${current.title}\nStatus: ${current.status}\nReliability: ${current.reliability || 'B'} | ${current.source_type || 'PRIMARY'}\n\n${current.summary || ''}\n\n${current.body || ''}`;
+        navigator.clipboard.writeText(text).then(() => showToast('BRIEF COPIED'));
+      });
+
+      document.getElementById('btn-exp-md').addEventListener('click', () => {
+        const md = `# ${current.case_code} — ${current.title}\n- Status: ${current.status}\n- Reliability: ${current.reliability || 'B'}\n- Source: ${current.source_type || 'PRIMARY'}\n- Location: ${current.location || 'N/A'}\n\n> ${current.summary || ''}\n\n${current.body || ''}\n`;
+        downloadFile(`${current.case_code.replace(/[^a-z0-9]/gi, '_')}.md`, md, 'text/markdown');
+      });
+
+      document.getElementById('btn-exp-json').addEventListener('click', () => {
+        downloadFile(`${current.case_code.replace(/[^a-z0-9]/gi, '_')}.json`, JSON.stringify(current, null, 2), 'application/json');
+      });
+
+      document.getElementById('btn-print').addEventListener('click', () => window.print());
 
       document.getElementById('btn-cycle-status').addEventListener('click', async () => {
         const order = ['CLASSIFIED', 'ACTIVE', 'DECLASSIFIED'];
         const nextStatus = order[(order.indexOf(current.status) + 1) % order.length];
-        const { error } = await sb
-          .from('cases')
-          .update({ status: nextStatus, updated_at: new Date().toISOString() })
-          .eq('id', current.id);
+        const { error } = await sb.from('cases').update({ status: nextStatus, updated_at: new Date().toISOString() }).eq('id', current.id);
         if (error) return showToast(`UPDATE ERROR: ${error.message}`);
         showToast(`STATUS -> ${nextStatus}`);
         fetchCases();
@@ -993,30 +832,99 @@
 
     function openModal(item = null) {
       document.getElementById('modal-title').textContent = item ? `EDIT ${item.case_code}` : 'NEW CASE FILE';
+      const draft = !item ? JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null') : null;
+      const src = item || draft || {};
+
       document.getElementById('case-id').value = item ? item.id : '';
-      document.getElementById('case-code').value = item ? item.case_code : `CASE #${String(cases.length + 1).padStart(3, '0')}`;
-      document.getElementById('case-status').value = item ? item.status : 'CLASSIFIED';
-      document.getElementById('case-title').value = item ? item.title : '';
-      document.getElementById('case-tags').value = item && item.tags ? item.tags.join(', ') : '';
-      document.getElementById('case-summary').value = item ? (item.summary || '') : '';
-      document.getElementById('case-body').value = item ? (item.body || '') : '';
+      document.getElementById('case-code').value = src.case_code || `CASE #${String(cases.length + 1).padStart(3, '0')}`;
+      document.getElementById('case-status').value = src.status || 'CLASSIFIED';
+      document.getElementById('case-reliability').value = src.reliability || 'B';
+      document.getElementById('case-source-type').value = src.source_type || 'PRIMARY';
+      document.getElementById('case-location').value = src.location || '';
+      document.getElementById('case-title').value = src.title || '';
+      document.getElementById('case-tags').value = Array.isArray(src.tags) ? src.tags.join(', ') : (src.tags || '');
+      document.getElementById('case-summary').value = src.summary || '';
+      document.getElementById('case-body').value = src.body || '';
+      if (draft && !item) showToast('DRAFT RESTORED');
       modal.classList.add('open');
     }
 
-    function closeModal() {
-      modal.classList.remove('open');
+    function closeModal() { modal.classList.remove('open'); }
+
+    caseForm.addEventListener('input', () => {
+      if (document.getElementById('case-id').value) return;
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({
+        case_code: document.getElementById('case-code').value,
+        status: document.getElementById('case-status').value,
+        reliability: document.getElementById('case-reliability').value,
+        source_type: document.getElementById('case-source-type').value,
+        location: document.getElementById('case-location').value,
+        title: document.getElementById('case-title').value,
+        tags: document.getElementById('case-tags').value,
+        summary: document.getElementById('case-summary').value,
+        body: document.getElementById('case-body').value
+      }));
+    });
+
+    document.querySelectorAll('[data-tpl]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('case-body').value = TEMPLATES[btn.dataset.tpl];
+        caseForm.dispatchEvent(new Event('input'));
+        showToast('TEMPLATE APPLIED');
+      });
+    });
+
+    // Command Palette
+    function openCmd() {
+      cmdModal.classList.add('open');
+      cmdInput.value = '';
+      renderCmd();
+      setTimeout(() => cmdInput.focus(), 50);
     }
+    function renderCmd() {
+      const q = cmdInput.value.trim().toLowerCase();
+      const actions = [
+        { label: 'New Case File', kbd: 'N', run: () => openModal() },
+        { label: 'Sync Database', kbd: 'S', run: () => { fetchCases(); showToast('DATABASE SYNCED'); } },
+        { label: 'Clear Tag Filter', kbd: 'C', run: () => setTagFilter(null) },
+        { label: 'Sign Out', kbd: 'Q', run: () => document.getElementById('btn-logout').click() },
+        ...cases.map(c => ({ label: `Open ${c.case_code} — ${c.title}`, kbd: c.status, run: () => { selectedId = c.id; render(); } }))
+      ].filter(a => a.label.toLowerCase().includes(q));
+
+      cmdList.innerHTML = actions.map((a, i) => `
+        <div class="cmd-item" data-i="${i}">
+          <span>${escapeHtml(a.label)}</span>
+          <span style="color:var(--text-dim);font-size:10px;">${escapeHtml(a.kbd)}</span>
+        </div>
+      `).join('');
+      cmdList.querySelectorAll('.cmd-item').forEach(el => {
+        el.addEventListener('click', () => {
+          cmdModal.classList.remove('open');
+          actions[Number(el.dataset.i)].run();
+        });
+      });
+    }
+
+    document.getElementById('btn-cmd').addEventListener('click', openCmd);
+    cmdInput.addEventListener('input', renderCmd);
+    cmdModal.addEventListener('click', (e) => { if (e.target === cmdModal) cmdModal.classList.remove('open'); });
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (appScreen.style.display === 'flex') openCmd();
+      }
+      if (e.key === 'Escape') { cmdModal.classList.remove('open'); closeModal(); }
+    });
 
     document.getElementById('btn-new-case').addEventListener('click', () => openModal());
     document.getElementById('btn-close-modal').addEventListener('click', closeModal);
     document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
-    document.getElementById('btn-refresh').addEventListener('click', () => {
-      fetchCases();
-      showToast('DATABASE SYNCED');
-    });
+    document.getElementById('btn-clear-tag').addEventListener('click', () => setTagFilter(null));
+    document.getElementById('btn-refresh').addEventListener('click', () => { fetchCases(); showToast('DATABASE SYNCED'); });
 
     searchInput.addEventListener('input', render);
     statusFilter.addEventListener('change', render);
+    sortSelect.addEventListener('change', render);
 
     caseForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1025,6 +933,9 @@
       const payload = {
         case_code: document.getElementById('case-code').value.trim(),
         status: document.getElementById('case-status').value,
+        reliability: document.getElementById('case-reliability').value,
+        source_type: document.getElementById('case-source-type').value,
+        location: document.getElementById('case-location').value.trim(),
         title: document.getElementById('case-title').value.trim(),
         tags: tagsRaw ? tagsRaw.split(',').map(t => t.trim()).filter(Boolean) : [],
         summary: document.getElementById('case-summary').value.trim(),
@@ -1033,28 +944,16 @@
       };
 
       const btn = document.getElementById('btn-save-case');
-      btn.disabled = true;
-      btn.textContent = 'SAVING...';
+      btn.disabled = true; btn.textContent = 'SAVING...';
 
-      let res;
-      if (id) {
-        res = await sb.from('cases').update(payload).eq('id', id).select();
-      } else {
-        res = await sb.from('cases').insert([payload]).select();
-      }
+      const res = id
+        ? await sb.from('cases').update(payload).eq('id', id).select()
+        : await sb.from('cases').insert([payload]).select();
 
-      btn.disabled = false;
-      btn.textContent = 'Save Dossier';
-
-      if (res.error) {
-        showToast(`SAVE ERROR: ${res.error.message}`);
-        return;
-      }
-
-      if (res.data && res.data[0]) {
-        selectedId = res.data[0].id;
-      }
-
+      btn.disabled = false; btn.textContent = 'Save Dossier';
+      if (res.error) { showToast(`SAVE ERROR: ${res.error.message}`); return; }
+      if (!id) localStorage.removeItem(DRAFT_KEY);
+      if (res.data && res.data[0]) selectedId = res.data[0].id;
       closeModal();
       showToast(id ? 'DOSSIER UPDATED' : 'CASE ARCHIVED');
       fetchCases();
