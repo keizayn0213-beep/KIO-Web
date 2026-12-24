@@ -427,26 +427,28 @@
       const apiKey = localStorage.getItem(AI_KEY_STORAGE);
       if (!apiKey) return null;
 
-      const promptText = `You are a concise OSINT analyst for "KIO // Kei Intelligence Office".
-Summarize the raw notes/article below into a VERY CONCISE bilingual (Japanese & English) intelligence brief. Keep each bullet to 1 short sentence.
+      const promptText = `必ず以下の形式と文字数制限だけを守って出力してください。余計な前置きや解説は禁止です。
 
-Title: ${title}
-Location: ${location}
-Raw Notes / Article:
+【ルール】
+- ## Summary (JP) の中は日本語で書くこと（固有名詞・略語のみ英語可）
+- ## Summary (EN) の中は英語で書くこと
+- 全体で6行以内、各項目は1文（40文字以内／15語以内）で超簡潔にまとめること
+
+対象タイトル: ${title}
+地域: ${location}
+本文:
 ${rawNotes}
 
-Output ONLY Markdown using this exact structure:
-# BRIEF // ${title}
-
+【出力フォーマット】
 ## Summary (JP)
-- **概要:** (1-2 short sentences in Japanese)
-- **要点:** (2-3 ultra-concise bullet points in Japanese)
-- **示唆:** (1 short sentence on why it matters)
+- **概要:** （1文）
+- **要点:** （1文）
+- **示唆:** （1文）
 
 ## Summary (EN)
-- **Overview:** (1-2 short sentences in English)
-- **Key Points:** (2-3 ultra-concise bullet points in English)
-- **Implication:** (1 short sentence on why it matters)`;
+- **Overview:** (1 short sentence)
+- **Key Point:** (1 short sentence)
+- **Implication:** (1 short sentence)`;
 
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${AI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`, {
         method: 'POST',
