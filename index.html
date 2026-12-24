@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#050508" />
   <title>KIO // Kei Intelligence Office</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23050508'/%3E%3Cpath d='M22 14H36V40L22 52V14Z' fill='%234A4291'/%3E%3Cpath d='M22 60L62 14H80L38 62V86H22V60Z' fill='%23635BFF'/%3E%3Cpath d='M51 54L64 42L82 86H64L51 54Z' fill='%234A4291'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="./manifest.json" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -14,58 +16,21 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-base: #050508;
-      --bg-surface: #090911;
-      --bg-panel: #0e0e1a;
-      --bg-hover: #141427;
-      --border: #1d1a38;
-      --border-strong: #2f2a61;
-      --accent: #635bff;
-      --accent-soft: #857df2;
-      --accent-deep: #4a4291;
-      --accent-glow: rgba(99, 91, 255, 0.24);
-      --accent-dim: rgba(99, 91, 255, 0.12);
-      --text-main: #f4f5fa;
-      --text-muted: #8f90ad;
-      --text-dim: #565875;
+      --bg-base: #050508; --bg-surface: #090911; --bg-panel: #0e0e1a; --bg-hover: #141427;
+      --border: #1d1a38; --border-strong: #2f2a61; --accent: #635bff; --accent-soft: #857df2;
+      --accent-deep: #4a4291; --accent-glow: rgba(99, 91, 255, 0.24); --accent-dim: rgba(99, 91, 255, 0.12);
+      --text-main: #f4f5fa; --text-muted: #8f90ad; --text-dim: #565875;
       --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-mono: 'JetBrains Mono', monospace;
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes fadeSlideRight {
-      from { opacity: 0; transform: translateX(-8px); }
-      to { opacity: 1; transform: translateX(0); }
-    }
-    @keyframes viewerSwap {
-      from { opacity: 0; transform: translateY(6px) scale(0.996); filter: blur(2px); }
-      to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
-    }
-    @keyframes modalIn {
-      from { opacity: 0; transform: translateY(12px) scale(0.97); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    @keyframes pulseDot {
-      0%, 100% { opacity: 1; box-shadow: 0 0 8px #10b981, 0 0 16px rgba(16, 185, 129, 0.45); }
-      50% { opacity: 0.45; box-shadow: 0 0 4px #10b981; }
-    }
-    @keyframes scanLine {
-      0% { transform: translateY(-100%); opacity: 0; }
-      15% { opacity: 0.35; }
-      85% { opacity: 0.35; }
-      100% { transform: translateY(100vh); opacity: 0; }
-    }
-    @keyframes ambientShift {
-      0%, 100% { background-position: 50% 0%, 88% 85%, 0 0, 0 0; }
-      50% { background-position: 52% 4%, 84% 80%, 0 0, 0 0; }
-    }
-
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeSlideRight { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes viewerSwap { from { opacity: 0; transform: translateY(6px) scale(0.996); filter: blur(2px); } to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); } }
+    @keyframes modalIn { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; box-shadow: 0 0 8px #10b981; } 50% { opacity: 0.45; } }
+    @keyframes scanLine { 0% { transform: translateY(-100%); opacity: 0; } 15% { opacity: 0.35; } 85% { opacity: 0.35; } 100% { transform: translateY(100vh); opacity: 0; } }
     body {
       background-color: var(--bg-base);
       background-image:
@@ -74,126 +39,61 @@
         linear-gradient(rgba(124, 115, 230, 0.032) 1px, transparent 1px),
         linear-gradient(90deg, rgba(124, 115, 230, 0.032) 1px, transparent 1px);
       background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
-      animation: ambientShift 18s ease-in-out infinite;
-      color: var(--text-main);
-      font-family: var(--font-sans);
-      min-height: 100vh;
-      overflow-x: hidden;
-      -webkit-font-smoothing: antialiased;
+      color: var(--text-main); font-family: var(--font-sans); min-height: 100vh; overflow-x: hidden;
     }
-
-    body::before {
-      content: ''; position: fixed; top: 0; left: 0; right: 0; height: 2px;
-      background: linear-gradient(90deg, transparent, rgba(133, 125, 242, 0.25), transparent);
-      pointer-events: none; z-index: 90; animation: scanLine 14s linear infinite;
-    }
-
+    body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, rgba(133, 125, 242, 0.25), transparent); pointer-events: none; z-index: 90; animation: scanLine 14s linear infinite; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: var(--bg-base); }
     ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
-
-    .kio-logo { display: block; filter: drop-shadow(0 0 14px rgba(99, 91, 255, 0.35)); transition: transform 0.35s var(--ease-out-expo); }
-    .brand:hover .kio-logo { transform: scale(1.06); }
-
+    .kio-logo { display: block; filter: drop-shadow(0 0 14px rgba(99, 91, 255, 0.35)); }
     .hud-frame { position: relative; }
-    .hud-frame::before, .hud-frame::after {
-      content: ''; position: absolute; width: 13px; height: 13px;
-      border-color: var(--accent-soft); border-style: solid; pointer-events: none; opacity: 0.65;
-      transition: all 0.25s var(--ease-out-expo);
-    }
+    .hud-frame::before, .hud-frame::after { content: ''; position: absolute; width: 13px; height: 13px; border-color: var(--accent-soft); border-style: solid; pointer-events: none; opacity: 0.65; }
     .hud-frame::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
     .hud-frame::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
-    .hud-frame:hover::before, .hud-frame:hover::after { width: 18px; height: 18px; opacity: 1; border-color: #a59eff; }
-
     #auth-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
-    .auth-card {
-      width: 100%; max-width: 430px;
-      background: linear-gradient(180deg, rgba(14, 14, 26, 0.94) 0%, rgba(8, 8, 15, 0.96) 100%);
-      border: 1px solid var(--border-strong); box-shadow: 0 24px 80px rgba(0,0,0,0.65), 0 0 60px var(--accent-glow);
-      padding: 42px 34px; backdrop-filter: blur(14px); animation: modalIn 0.6s var(--ease-out-expo) both;
-    }
+    .auth-card { width: 100%; max-width: 430px; background: linear-gradient(180deg, rgba(14, 14, 26, 0.94), rgba(8, 8, 15, 0.96)); border: 1px solid var(--border-strong); box-shadow: 0 24px 80px rgba(0,0,0,0.65), 0 0 60px var(--accent-glow); padding: 42px 34px; animation: modalIn 0.6s var(--ease-out-expo) both; }
     .auth-header { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 32px; }
-    .auth-badge {
-      font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.22em; color: var(--accent-soft);
-      border: 1px solid rgba(124, 115, 230, 0.35); background: rgba(99, 91, 255, 0.14);
-      padding: 5px 12px; margin-top: 18px; margin-bottom: 12px;
-    }
+    .auth-badge { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.22em; color: var(--accent-soft); border: 1px solid rgba(124, 115, 230, 0.35); background: rgba(99, 91, 255, 0.14); padding: 5px 12px; margin-top: 18px; margin-bottom: 12px; }
     .auth-title { font-family: var(--font-mono); font-size: 14px; letter-spacing: 0.18em; font-weight: 700; }
     .auth-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
-
     .form-group { margin-bottom: 14px; }
     .form-label { display: block; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; }
-    .input, .textarea, .select {
-      width: 100%; background: rgba(5, 5, 8, 0.85); border: 1px solid var(--border); color: var(--text-main);
-      font-family: var(--font-mono); font-size: 13px; padding: 10px 12px; outline: none; transition: all 0.2s ease;
-    }
+    .input, .textarea, .select { width: 100%; background: rgba(5, 5, 8, 0.85); border: 1px solid var(--border); color: var(--text-main); font-family: var(--font-mono); font-size: 13px; padding: 10px 12px; outline: none; }
     .input:focus, .textarea:focus, .select:focus { border-color: var(--accent-soft); box-shadow: 0 0 0 3px rgba(99, 91, 255, 0.18); }
-    .textarea { resize: vertical; min-height: 180px; line-height: 1.65; }
-
-    .btn {
-      font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
-      padding: 9px 14px; border: 1px solid var(--border-strong);
-      background: linear-gradient(180deg, rgba(20, 20, 37, 0.92), rgba(12, 12, 24, 0.95));
-      color: var(--text-main); cursor: pointer; transition: all 0.2s var(--ease-out-expo);
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
-    }
+    .textarea { resize: vertical; min-height: 170px; line-height: 1.65; }
+    .btn { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; padding: 9px 14px; border: 1px solid var(--border-strong); background: linear-gradient(180deg, rgba(20, 20, 37, 0.92), rgba(12, 12, 24, 0.95)); color: var(--text-main); cursor: pointer; transition: all 0.2s var(--ease-out-expo); display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
     .btn:hover { background: var(--bg-hover); border-color: var(--accent-soft); transform: translateY(-1px); }
     .btn.active-tab { border-color: #a59eff; background: rgba(99, 91, 255, 0.24); color: #fff; }
     .btn-sm { font-size: 10px; padding: 6px 10px; }
-    .btn-primary {
-      background: linear-gradient(135deg, #6b63ff 0%, #4d44d6 100%);
-      border-color: rgba(133, 125, 242, 0.65); color: #fff; font-weight: 600;
-      box-shadow: 0 4px 20px rgba(99, 91, 255, 0.28);
-    }
+    .btn-primary { background: linear-gradient(135deg, #6b63ff 0%, #4d44d6 100%); border-color: rgba(133, 125, 242, 0.65); color: #fff; font-weight: 600; }
     .btn-danger { border-color: rgba(239, 68, 68, 0.38); color: #fca5a5; background: rgba(239, 68, 68, 0.06); }
     .btn-pin.pinned { border-color: #fbbf24; color: #fde68a; background: rgba(251, 191, 36, 0.12); }
     .btn-full { width: 100%; padding: 13px; }
     .auth-error { margin-top: 14px; padding: 11px 13px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; font-family: var(--font-mono); font-size: 11px; display: none; }
-
     #app-screen { display: none; min-height: 100vh; flex-direction: column; }
-    .topbar {
-      height: 68px; background: rgba(6, 6, 12, 0.84); backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--border); display: flex; align-items: center;
-      justify-content: space-between; padding: 0 28px; position: sticky; top: 0; z-index: 500;
-    }
+    .topbar { height: 68px; background: rgba(6, 6, 12, 0.84); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 28px; position: sticky; top: 0; z-index: 500; }
     .brand { display: flex; align-items: center; gap: 14px; }
     .brand-name { font-family: var(--font-mono); font-size: 13px; font-weight: 700; letter-spacing: 0.16em; display: block; }
     .brand-sub { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.2em; color: var(--text-muted); display: block; }
-    .topbar-right { display: flex; align-items: center; gap: 12px; }
-    .status-pill {
-      display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-mono);
-      font-size: 10px; letter-spacing: 0.14em; color: #a5b4fc; padding: 5px 10px;
-      border: 1px solid rgba(99, 91, 255, 0.3); background: rgba(99, 91, 255, 0.09);
-    }
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .status-pill { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; color: #a5b4fc; padding: 5px 10px; border: 1px solid rgba(99, 91, 255, 0.3); background: rgba(99, 91, 255, 0.09); }
     .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #10b981; animation: pulseDot 2.4s ease-in-out infinite; }
     .clocks { display: flex; gap: 12px; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); padding: 6px 12px; background: rgba(10, 10, 19, 0.75); border: 1px solid var(--border); }
     .clocks span b { color: var(--text-main); }
-
     .container { width: 100%; max-width: 1420px; margin: 0 auto; padding: 22px 28px 36px; flex: 1; }
-
     .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
-    .stat-card {
-      background: linear-gradient(180deg, rgba(13, 13, 25, 0.9), rgba(8, 8, 16, 0.92));
-      border: 1px solid var(--border); padding: 16px 20px; display: flex; justify-content: space-between; align-items: center;
-      animation: fadeUp 0.5s var(--ease-out-expo) both;
-    }
+    .stat-card { background: linear-gradient(180deg, rgba(13, 13, 25, 0.9), rgba(8, 8, 16, 0.92)); border: 1px solid var(--border); padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; animation: fadeUp 0.5s var(--ease-out-expo) both; }
     .stat-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em; color: var(--text-muted); }
     .stat-val { font-family: var(--font-mono); font-size: 24px; font-weight: 700; }
-
     .view-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
     .controls { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
     .search-box { flex: 1; min-width: 220px; }
     .filter-select { width: 170px; }
     .active-tag-bar { display: none; align-items: center; gap: 10px; margin-bottom: 14px; font-family: var(--font-mono); font-size: 11px; color: var(--accent-soft); }
     .active-tag-bar.show { display: flex; }
-
     .workspace { display: grid; grid-template-columns: 390px 1fr; gap: 22px; align-items: start; }
     .case-list { display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 305px); overflow-y: auto; padding-right: 4px; }
-    .case-card {
-      background: linear-gradient(180deg, rgba(12, 12, 23, 0.88), rgba(8, 8, 15, 0.92));
-      border: 1px solid var(--border); padding: 16px 18px; cursor: pointer;
-      transition: all 0.22s var(--ease-out-expo); animation: fadeSlideRight 0.4s var(--ease-out-expo) both;
-    }
+    .case-card { background: linear-gradient(180deg, rgba(12, 12, 23, 0.88), rgba(8, 8, 15, 0.92)); border: 1px solid var(--border); padding: 16px 18px; cursor: pointer; transition: all 0.22s var(--ease-out-expo); animation: fadeSlideRight 0.4s var(--ease-out-expo) both; }
     .case-card:hover { border-color: var(--border-strong); background: var(--bg-panel); transform: translateX(4px); }
     .case-card.active { border-color: rgba(133, 125, 242, 0.72); background: linear-gradient(90deg, rgba(99, 91, 255, 0.14), rgba(14, 14, 27, 0.96)); box-shadow: inset 3px 0 0 var(--accent); }
     .case-card.pinned { border-top: 2px solid rgba(251, 191, 36, 0.55); }
@@ -208,15 +108,9 @@
     .case-summary { font-size: 12px; color: var(--text-muted); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     .tag { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); background: rgba(5, 5, 8, 0.72); border: 1px solid var(--border); padding: 2px 7px; cursor: pointer; }
-    .tag:hover { border-color: var(--accent-soft); color: var(--text-main); }
-
-    .viewer, .panel-view {
-      background: linear-gradient(180deg, rgba(11, 11, 21, 0.94), rgba(7, 7, 14, 0.96));
-      border: 1px solid var(--border); padding: 28px; min-height: 540px;
-      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.42);
-    }
+    .viewer, .panel-view { background: linear-gradient(180deg, rgba(11, 11, 21, 0.94), rgba(7, 7, 14, 0.96)); border: 1px solid var(--border); padding: 28px; min-height: 540px; box-shadow: 0 18px 60px rgba(0, 0, 0, 0.42); }
     .viewer-animate { animation: viewerSwap 0.34s var(--ease-out-expo) both; }
-    .viewer-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 460px; color: var(--text-dim); font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.16em; gap: 10px; }
+    .viewer-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 460px; color: var(--text-dim); font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.16em; gap: 10px; text-align: center; }
     .viewer-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 20px; flex-wrap: wrap; }
     .viewer-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
     .meta-chip { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); background: rgba(5, 5, 8, 0.75); border: 1px solid var(--border); padding: 3px 8px; }
@@ -224,7 +118,6 @@
     .viewer-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .viewer-section-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.18em; color: var(--accent-soft); text-transform: uppercase; margin: 18px 0 8px; }
     .viewer-summary-box { background: rgba(5, 5, 9, 0.85); border: 1px solid var(--border); border-left: 2px solid var(--accent-soft); padding: 14px 18px; font-size: 13px; line-height: 1.65; }
-
     .viewer-body { font-size: 14px; line-height: 1.75; color: #dcddf0; }
     .viewer-body h1, .viewer-body h2, .viewer-body h3 { font-family: var(--font-mono); color: var(--text-main); margin: 16px 0 6px; }
     .viewer-body h1 { font-size: 18px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
@@ -233,43 +126,29 @@
     .viewer-body ul { margin: 8px 0 12px 20px; }
     .viewer-body blockquote { border-left: 3px solid var(--accent); padding: 6px 14px; margin: 10px 0; background: rgba(99, 91, 255, 0.06); color: var(--text-muted); }
     .viewer-body code { font-family: var(--font-mono); font-size: 12px; background: rgba(99, 91, 255, 0.14); padding: 2px 5px; color: #c7d2fe; }
-
     .evidence-box { background: rgba(5, 5, 9, 0.85); border: 1px solid var(--border); padding: 14px 16px; }
     .evidence-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
     .evidence-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; background: rgba(14, 14, 26, 0.85); border: 1px solid var(--border); font-family: var(--font-mono); font-size: 11px; }
     .evidence-item a { color: #a5b4fc; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .evidence-item a:hover { text-decoration: underline; }
     .evidence-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-
     .viewer-footer { margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; flex-wrap: wrap; font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); }
-
-    /* TIMELINE / GRAPH / MAP / AUDIT */
     .timeline-list { position: relative; padding-left: 24px; border-left: 1px solid var(--border-strong); display: flex; flex-direction: column; gap: 16px; }
     .timeline-item { background: rgba(14, 14, 26, 0.85); border: 1px solid var(--border); padding: 16px; cursor: pointer; position: relative; }
     .timeline-item::before { content: ''; position: absolute; left: -30px; top: 20px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
-    .timeline-item:hover { border-color: var(--accent-soft); }
-
     #graph-network { width: 100%; height: 500px; background: #06060d; border: 1px solid var(--border); }
-
     #leaflet-map { width: 100%; height: 500px; background: #06060d; border: 1px solid var(--border); z-index: 1; }
-    #leaflet-map .leaflet-tile-pane {
-      filter: invert(100%) hue-rotate(180deg) brightness(0.88) contrast(0.92) saturate(0.45);
-    }
+    #leaflet-map .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(0.88) contrast(0.92) saturate(0.45); }
     .leaflet-container { background: #06060d; font-family: var(--font-mono); }
-    .leaflet-tooltip.kio-tooltip {
-      background: rgba(9, 9, 17, 0.94); border: 1px solid var(--accent-soft); color: var(--text-main);
-      font-family: var(--font-mono); font-size: 11px; box-shadow: 0 6px 20px rgba(0,0,0,0.6);
-    }
-
+    .leaflet-tooltip.kio-tooltip { background: rgba(9, 9, 17, 0.94); border: 1px solid var(--accent-soft); color: var(--text-main); font-family: var(--font-mono); font-size: 11px; }
     .audit-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 11px; }
     .audit-table th, .audit-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
     .audit-table th { color: var(--accent-soft); font-size: 10px; letter-spacing: 0.14em; }
-
-    /* MODAL */
+    .clip-feed { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+    .clip-card { background: rgba(14, 14, 26, 0.88); border: 1px solid var(--border); padding: 14px 16px; display: flex; justify-content: space-between; gap: 14px; align-items: center; flex-wrap: wrap; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(3, 3, 7, 0.84); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 1000; }
     .modal-backdrop.open { display: flex; }
     .modal-backdrop.open .modal { animation: modalIn 0.28s var(--ease-out-expo) both; }
-    .modal { width: 100%; max-width: 720px; background: linear-gradient(180deg, #10101f 0%, #090912 100%); border: 1px solid var(--border-strong); max-height: 92vh; overflow-y: auto; padding: 28px; }
+    .modal { width: 100%; max-width: 740px; background: linear-gradient(180deg, #10101f 0%, #090912 100%); border: 1px solid var(--border-strong); max-height: 92vh; overflow-y: auto; padding: 28px; }
     .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
     .modal-title { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.16em; }
     .template-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
@@ -279,16 +158,8 @@
     .cmd-box { max-width: 540px; padding: 20px; }
     .cmd-list { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; max-height: 300px; overflow-y: auto; }
     .cmd-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: rgba(5, 5, 8, 0.7); border: 1px solid var(--border); cursor: pointer; font-family: var(--font-mono); font-size: 12px; }
-    .cmd-item:hover { border-color: var(--accent-soft); }
-
-    #toast {
-      position: fixed; bottom: 24px; right: 24px; background: rgba(14, 14, 27, 0.96);
-      border: 1px solid var(--accent-soft); color: var(--text-main); font-family: var(--font-mono);
-      font-size: 11px; padding: 12px 18px; opacity: 0; transform: translateY(14px);
-      pointer-events: none; transition: all 0.28s var(--ease-out-expo); z-index: 1200;
-    }
+    #toast { position: fixed; bottom: 24px; right: 24px; background: rgba(14, 14, 27, 0.96); border: 1px solid var(--accent-soft); color: var(--text-main); font-family: var(--font-mono); font-size: 11px; padding: 12px 18px; opacity: 0; transform: translateY(14px); pointer-events: none; transition: all 0.28s var(--ease-out-expo); z-index: 1200; }
     #toast.show { opacity: 1; transform: translateY(0); }
-
     @media (max-width: 980px) {
       .workspace { grid-template-columns: 1fr; }
       .stats-grid { grid-template-columns: repeat(2, 1fr); }
@@ -313,14 +184,8 @@
         <div class="auth-subtitle">Authenticate to enter the OSINT Archive</div>
       </div>
       <form id="login-form">
-        <div class="form-group">
-          <label class="form-label" for="login-email">Operator Email</label>
-          <input id="login-email" class="input" type="email" required autocomplete="email" />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="login-password">Passcode</label>
-          <input id="login-password" class="input" type="password" required autocomplete="current-password" />
-        </div>
+        <div class="form-group"><label class="form-label" for="login-email">Operator Email</label><input id="login-email" class="input" type="email" required autocomplete="email" /></div>
+        <div class="form-group"><label class="form-label" for="login-password">Passcode</label><input id="login-password" class="input" type="password" required autocomplete="current-password" /></div>
         <button id="login-btn" class="btn btn-primary btn-full" type="submit">INITIALIZE SESSION</button>
         <div id="auth-error" class="auth-error"></div>
       </form>
@@ -341,6 +206,7 @@
         </div>
       </div>
       <div class="topbar-right">
+        <div class="status-pill" id="clearance-pill">CLR: LV.01</div>
         <button id="btn-cmd" class="btn btn-sm" type="button">Ctrl+K</button>
         <div class="status-pill"><span class="status-dot"></span><span>LINK ONLINE</span></div>
         <div class="clocks">
@@ -364,6 +230,7 @@
         <button class="btn btn-sm" data-view="timeline" type="button">TIMELINE</button>
         <button class="btn btn-sm" data-view="graph" type="button">GRAPH</button>
         <button class="btn btn-sm" data-view="map" type="button">MAP</button>
+        <button class="btn btn-sm" data-view="clipper" type="button">CLIPPER / RSS</button>
         <button class="btn btn-sm" data-view="audit" type="button">AUDIT LOG</button>
       </div>
 
@@ -389,38 +256,45 @@
         <button class="btn btn-sm" type="button" id="btn-clear-tag">Clear</button>
       </div>
 
-      <!-- VIEW 1: ARCHIVE -->
       <div class="workspace" id="view-archive">
         <div class="case-list" id="case-list"></div>
         <div class="viewer hud-frame" id="viewer"></div>
       </div>
 
-      <!-- VIEW 2: TIMELINE -->
       <div class="panel-view hud-frame" id="view-timeline" style="display:none;">
         <div class="viewer-section-label">Chronological Intelligence Stream</div>
         <div class="timeline-list" id="timeline-list"></div>
       </div>
 
-      <!-- VIEW 3: GRAPH -->
       <div class="panel-view hud-frame" id="view-graph" style="display:none;">
-        <div class="viewer-section-label">Tag &amp; Case Correlation Graph (Drag / Zoom / Click node)</div>
+        <div class="viewer-section-label">Tag &amp; Case Correlation Graph</div>
         <div id="graph-network"></div>
       </div>
 
-      <!-- VIEW 4: MAP -->
       <div class="panel-view hud-frame" id="view-map" style="display:none;">
         <div class="viewer-section-label">Geolocation Intelligence Map (Dark HUD OSM)</div>
         <div id="leaflet-map"></div>
       </div>
 
-      <!-- VIEW 5: AUDIT LOG -->
+      <div class="panel-view hud-frame" id="view-clipper" style="display:none;">
+        <div class="viewer-section-label">RSS Feed &amp; URL Clipper</div>
+        <div class="evidence-controls" style="margin-bottom:12px;">
+          <input id="rss-url" class="input" type="url" value="https://feeds.bbci.co.uk/news/world/rss.xml" placeholder="RSS Feed URL" style="flex:1;min-width:260px;" />
+          <button class="btn btn-primary" id="btn-fetch-rss" type="button">Fetch RSS</button>
+        </div>
+        <div class="evidence-controls">
+          <input id="clip-title" class="input" type="text" placeholder="Manual headline / target" style="flex:1;min-width:200px;" />
+          <input id="clip-url" class="input" type="url" placeholder="https://article-url..." style="flex:1;min-width:200px;" />
+          <button class="btn" id="btn-clip-manual" type="button">Clip to Draft Case</button>
+        </div>
+        <div class="clip-feed" id="clip-feed"></div>
+      </div>
+
       <div class="panel-view hud-frame" id="view-audit" style="display:none;">
         <div class="viewer-section-label">Operator Audit Trail (Supabase case_logs)</div>
         <div style="overflow-x:auto;">
           <table class="audit-table">
-            <thead>
-              <tr><th>TIME</th><th>CASE</th><th>ACTION</th><th>DETAIL</th></tr>
-            </thead>
+            <thead><tr><th>TIME</th><th>CASE</th><th>ACTION</th><th>DETAIL</th></tr></thead>
             <tbody id="audit-tbody"></tbody>
           </table>
         </div>
@@ -428,7 +302,6 @@
     </main>
   </div>
 
-  <!-- CASE MODAL -->
   <div id="case-modal" class="modal-backdrop">
     <div class="modal hud-frame">
       <div class="modal-header">
@@ -440,6 +313,7 @@
         <button class="btn btn-sm" type="button" data-tpl="corp">Corporate</button>
         <button class="btn btn-sm" type="button" data-tpl="geo">Geopolitics</button>
         <button class="btn btn-sm" type="button" data-tpl="mkt">Marketing</button>
+        <button class="btn btn-sm btn-primary" type="button" id="btn-auto-brief">Auto-Draft Brief</button>
       </div>
       <form id="case-form">
         <input type="hidden" id="case-id" />
@@ -451,23 +325,18 @@
           </div>
         </div>
         <div class="form-row-3">
-          <div class="form-group">
-            <label class="form-label" for="case-reliability">Reliability</label>
-            <select id="case-reliability" class="select"><option value="A">A — Verified</option><option value="B">B — Reliable</option><option value="C">C — Fairly Reliable</option><option value="D">D — Unverified</option></select>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="case-source-type">Source Type</label>
-            <select id="case-source-type" class="select"><option value="PRIMARY">PRIMARY</option><option value="SECONDARY">SECONDARY</option><option value="OSINT">OSINT</option></select>
-          </div>
+          <div class="form-group"><label class="form-label" for="case-reliability">Reliability</label><select id="case-reliability" class="select"><option value="A">A — Verified</option><option value="B">B — Reliable</option><option value="C">C — Fairly Reliable</option><option value="D">D — Unverified</option></select></div>
+          <div class="form-group"><label class="form-label" for="case-source-type">Source Type</label><select id="case-source-type" class="select"><option value="PRIMARY">PRIMARY</option><option value="SECONDARY">SECONDARY</option><option value="OSINT">OSINT</option></select></div>
           <div class="form-group"><label class="form-label" for="case-location">Location</label><input id="case-location" class="input" type="text" placeholder="Kawasaki, Japan" /></div>
         </div>
         <div class="form-row">
-          <div class="form-group"><label class="form-label" for="case-lat">Latitude (optional)</label><input id="case-lat" class="input" type="number" step="any" placeholder="35.53" /></div>
-          <div class="form-group"><label class="form-label" for="case-lng">Longitude (optional)</label><input id="case-lng" class="input" type="number" step="any" placeholder="139.70" /></div>
+          <div class="form-group"><label class="form-label" for="case-lat">Latitude</label><input id="case-lat" class="input" type="number" step="any" /></div>
+          <div class="form-group"><label class="form-label" for="case-lng">Longitude</label><input id="case-lng" class="input" type="number" step="any" /></div>
         </div>
         <div class="form-group"><label class="form-label" for="case-title">Title / Target</label><input id="case-title" class="input" type="text" required /></div>
-        <div class="form-group"><label class="form-label" for="case-tags">Tags (comma-separated)</label><input id="case-tags" class="input" type="text" placeholder="OSINT, MARKET, JAPAN" /></div>
+        <div class="form-group"><label class="form-label" for="case-tags">Tags (comma-separated)</label><input id="case-tags" class="input" type="text" /></div>
         <div class="form-group"><label class="form-label" for="case-summary">Executive Summary</label><input id="case-summary" class="input" type="text" /></div>
+        <div class="form-group"><label class="form-label" for="case-raw-notes">Raw Notes (for Auto-Draft)</label><textarea id="case-raw-notes" class="textarea" style="min-height:90px;" placeholder="Paste raw notes, bullets, or URLs..."></textarea></div>
         <div class="form-group"><label class="form-label" for="case-body">Intelligence Brief (Markdown)</label><textarea id="case-body" class="textarea"></textarea></div>
         <div class="modal-actions">
           <button class="btn" type="button" id="btn-cancel-modal">Cancel</button>
@@ -477,7 +346,6 @@
     </div>
   </div>
 
-  <!-- COMMAND PALETTE -->
   <div id="cmd-modal" class="modal-backdrop">
     <div class="modal cmd-box hud-frame">
       <input id="cmd-input" class="input" type="text" placeholder="Type a command or case code..." autocomplete="off" />
@@ -498,8 +366,7 @@
       tokyo: [35.6762, 139.6503], kawasaki: [35.5308, 139.7029], osaka: [34.6937, 135.5023],
       nagoya: [35.1815, 136.9066], taipei: [25.0330, 121.5654], seoul: [37.5665, 126.9780],
       'des moines': [41.5868, -93.6250], boston: [42.3601, -71.0589], 'new york': [40.7128, -74.0060],
-      london: [51.5072, -0.1276], singapore: [1.3521, 103.8198], japan: [36.2048, 138.2529],
-      usa: [39.8283, -98.5795]
+      london: [51.5072, -0.1276], singapore: [1.3521, 103.8198], japan: [36.2048, 138.2529], usa: [39.8283, -98.5795]
     };
 
     const TEMPLATES = {
@@ -508,14 +375,8 @@
       mkt: `# MARKETING & GROWTH DOSSIER\n\n## 1. Positioning\n- \n\n## 2. Channel Breakdown\n- \n\n## 3. Takeaways\n- `
     };
 
-    let cases = [];
-    let logs = [];
-    let selectedId = null;
-    let activeTag = null;
-    let activeView = 'archive';
-    let graphInstance = null;
-    let mapInstance = null;
-    let mapMarkersLayer = null;
+    let cases = [], logs = [], selectedId = null, activeTag = null, activeView = 'archive';
+    let clearanceLevel = 1, graphInstance = null, mapInstance = null, mapMarkersLayer = null;
 
     const authScreen = document.getElementById('auth-screen');
     const appScreen = document.getElementById('app-screen');
@@ -531,20 +392,14 @@
     const caseForm = document.getElementById('case-form');
     const toastEl = document.getElementById('toast');
 
-    function showToast(msg) {
-      toastEl.textContent = msg;
-      toastEl.classList.add('show');
-      setTimeout(() => toastEl.classList.remove('show'), 2600);
-    }
-
-    function escapeHtml(str = '') {
-      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
+    function showToast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); setTimeout(() => toastEl.classList.remove('show'), 2600); }
+    function escapeHtml(str = '') { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    function canAccessClassified() { return clearanceLevel >= 4; }
 
     function renderMarkdown(raw = '') {
-      const safe = escapeHtml(raw);
-      const lines = safe.split('\n');
+      const lines = escapeHtml(raw).split('\n');
       let html = '', inList = false;
+      const fmt = s => s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/`([^`]+)`/g, '<code>$1</code>');
       for (const line of lines) {
         if (/^###\s+/.test(line)) { if (inList) { html += '</ul>'; inList = false; } html += `<h3>${fmt(line.replace(/^###\s+/, ''))}</h3>`; }
         else if (/^##\s+/.test(line)) { if (inList) { html += '</ul>'; inList = false; } html += `<h2>${fmt(line.replace(/^##\s+/, ''))}</h2>`; }
@@ -557,9 +412,6 @@
       if (inList) html += '</ul>';
       return html || '<p>Empty dossier.</p>';
     }
-    function fmt(s) {
-      return s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/`([^`]+)`/g, '<code>$1</code>');
-    }
 
     function updateClocks() {
       const now = new Date();
@@ -568,32 +420,38 @@
     }
     setInterval(updateClocks, 1000); updateClocks();
 
+    async function loadClearance(userId) {
+      const { data } = await sb.from('operator_clearances').select('clearance_level').eq('user_id', userId).maybeSingle();
+      clearanceLevel = data?.clearance_level ?? 1;
+      document.getElementById('clearance-pill').textContent = `CLR: LV.${String(clearanceLevel).padStart(2, '0')}`;
+    }
+
     async function writeAudit(caseId, caseCode, action, detail = '') {
       await sb.from('case_logs').insert([{ case_id: caseId || null, case_code: caseCode || '', action, detail }]);
     }
 
     async function initSession() {
       const { data: { session } } = await sb.auth.getSession();
-      if (session) enterApp();
+      if (session) enterApp(session.user.id);
       else { authScreen.style.display = 'flex'; appScreen.style.display = 'none'; }
     }
-    function enterApp() {
+    async function enterApp(userId) {
       authScreen.style.display = 'none'; appScreen.style.display = 'flex';
+      if (userId) await loadClearance(userId);
       fetchCases(); fetchLogs();
     }
 
     document.getElementById('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const btn = document.getElementById('login-btn');
-      const errEl = document.getElementById('auth-error');
+      const btn = document.getElementById('login-btn'), errEl = document.getElementById('auth-error');
       errEl.style.display = 'none'; btn.disabled = true; btn.textContent = 'VERIFYING...';
-      const { error } = await sb.auth.signInWithPassword({
+      const { data, error } = await sb.auth.signInWithPassword({
         email: document.getElementById('login-email').value.trim(),
         password: document.getElementById('login-password').value
       });
       btn.disabled = false; btn.textContent = 'INITIALIZE SESSION';
       if (error) { errEl.textContent = `ACCESS DENIED: ${error.message}`; errEl.style.display = 'block'; return; }
-      showToast('ACCESS GRANTED'); enterApp();
+      showToast('ACCESS GRANTED'); enterApp(data.user?.id);
     });
 
     document.getElementById('btn-logout').addEventListener('click', async () => {
@@ -611,15 +469,12 @@
 
     async function fetchLogs() {
       const { data } = await sb.from('case_logs').select('*').order('created_at', { ascending: false }).limit(80);
-      logs = data || [];
-      renderAudit();
+      logs = data || []; renderAudit();
     }
 
     function getFilteredCases() {
-      const q = searchInput.value.trim().toLowerCase();
-      const st = statusFilter.value;
-      const sort = sortSelect.value;
-      let list = cases.filter(c => {
+      const q = searchInput.value.trim().toLowerCase(), st = statusFilter.value, sort = sortSelect.value;
+      const list = cases.filter(c => {
         if (st !== 'ALL' && c.status !== st) return false;
         if (activeTag && !(c.tags || []).includes(activeTag)) return false;
         if (!q) return true;
@@ -674,17 +529,17 @@
         </div>
       `).join('') : `<div class="case-card" style="cursor:default;color:var(--text-dim);font-family:var(--font-mono);font-size:11px;text-align:center;">NO MATCHING CASE FILES</div>`;
 
-      caseListEl.querySelectorAll('.case-card[data-id]').forEach(el => {
-        el.addEventListener('click', (e) => {
-          if (e.target.dataset.tag) { e.stopPropagation(); setTagFilter(e.target.dataset.tag); return; }
-          selectedId = el.dataset.id; renderArchive();
-        });
-      });
+      caseListEl.querySelectorAll('.case-card[data-id]').forEach(el => el.addEventListener('click', (e) => {
+        if (e.target.dataset.tag) { e.stopPropagation(); setTagFilter(e.target.dataset.tag); return; }
+        selectedId = el.dataset.id; renderArchive();
+      }));
 
       const current = cases.find(c => c.id === selectedId);
       viewerEl.classList.remove('viewer-animate'); void viewerEl.offsetWidth; viewerEl.classList.add('viewer-animate');
-      if (!current) {
-        viewerEl.innerHTML = `<div class="viewer-empty"><div>NO DOSSIER SELECTED</div></div>`;
+      if (!current) { viewerEl.innerHTML = `<div class="viewer-empty"><div>NO DOSSIER SELECTED</div></div>`; return; }
+
+      if (current.status === 'CLASSIFIED' && !canAccessClassified()) {
+        viewerEl.innerHTML = `<div class="viewer-empty"><div style="color:#fca5a5;">CLEARANCE REQUIRED // LV.04</div><div>Current operator clearance: LV.${String(clearanceLevel).padStart(2,'0')}</div></div>`;
         return;
       }
 
@@ -718,14 +573,7 @@
         <div class="viewer-body">${renderMarkdown(current.body || '')}</div>
         <div class="viewer-section-label">Evidence / Attachments</div>
         <div class="evidence-box">
-          <div class="evidence-list" id="evidence-list">
-            ${evList.length ? evList.map((u, i) => `
-              <div class="evidence-item">
-                <a href="#" data-ev-idx="${i}">${escapeHtml(u.split('/').pop() || u)}</a>
-                <button class="btn btn-sm btn-danger" data-rm-ev="${i}">Remove</button>
-              </div>
-            `).join('') : '<div style="color:var(--text-dim);font-family:var(--font-mono);font-size:11px;">No evidence attached.</div>'}
-          </div>
+          <div class="evidence-list">${evList.length ? evList.map((u, i) => `<div class="evidence-item"><a href="#" data-ev-idx="${i}">${escapeHtml(u.split('/').pop() || u)}</a><button class="btn btn-sm btn-danger" data-rm-ev="${i}">Remove</button></div>`).join('') : '<div style="color:var(--text-dim);font-family:var(--font-mono);font-size:11px;">No evidence attached.</div>'}</div>
           <div class="evidence-controls">
             <input type="file" id="ev-file" class="input" style="max-width:260px;padding:6px;" />
             <button class="btn btn-sm btn-primary" id="btn-upload-ev" type="button">Upload File</button>
@@ -733,186 +581,89 @@
             <button class="btn btn-sm" id="btn-add-url" type="button">Add URL</button>
           </div>
         </div>
-        <div class="viewer-footer">
-          <span>ID: ${escapeHtml(current.id)}</span>
-          <span>UPDATED: ${current.updated_at ? new Date(current.updated_at).toLocaleString('en-US') : '—'}</span>
-        </div>
+        <div class="viewer-footer"><span>ID: ${escapeHtml(current.id)}</span><span>UPDATED: ${current.updated_at ? new Date(current.updated_at).toLocaleString('en-US') : '—'}</span></div>
       `;
 
       viewerEl.querySelectorAll('[data-vtag]').forEach(el => el.addEventListener('click', () => setTagFilter(el.dataset.vtag)));
-
-      viewerEl.querySelectorAll('[data-ev-idx]').forEach(a => {
-        a.addEventListener('click', async (e) => {
-          e.preventDefault();
-          const href = await resolveEvidenceHref(evList[Number(a.dataset.evIdx)]);
-          window.open(href, '_blank', 'noopener');
-        });
-      });
-
-      viewerEl.querySelectorAll('[data-rm-ev]').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          const idx = Number(btn.dataset.rmEv);
-          const next = evList.filter((_, i) => i !== idx);
-          await sb.from('cases').update({ evidence_urls: next, updated_at: new Date().toISOString() }).eq('id', current.id);
-          await writeAudit(current.id, current.case_code, 'EVIDENCE_REMOVED', evList[idx]);
-          fetchCases(); fetchLogs();
-        });
-      });
-
+      viewerEl.querySelectorAll('[data-ev-idx]').forEach(a => a.addEventListener('click', async (e) => { e.preventDefault(); window.open(await resolveEvidenceHref(evList[Number(a.dataset.evIdx)]), '_blank', 'noopener'); }));
+      viewerEl.querySelectorAll('[data-rm-ev]').forEach(btn => btn.addEventListener('click', async () => {
+        const next = evList.filter((_, i) => i !== Number(btn.dataset.rmEv));
+        await sb.from('cases').update({ evidence_urls: next, updated_at: new Date().toISOString() }).eq('id', current.id);
+        await writeAudit(current.id, current.case_code, 'EVIDENCE_REMOVED'); fetchCases(); fetchLogs();
+      }));
       document.getElementById('btn-upload-ev').addEventListener('click', async () => {
-        const fileInput = document.getElementById('ev-file');
-        const file = fileInput.files?.[0];
+        const file = document.getElementById('ev-file').files?.[0];
         if (!file) return showToast('SELECT A FILE FIRST');
         const path = `${current.id}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-        const { error } = await sb.storage.from(BUCKET).upload(path, file, { upsert: false });
+        const { error } = await sb.storage.from(BUCKET).upload(path, file);
         if (error) return showToast(`UPLOAD ERROR: ${error.message}`);
-        const next = [...evList, path];
-        await sb.from('cases').update({ evidence_urls: next, updated_at: new Date().toISOString() }).eq('id', current.id);
+        await sb.from('cases').update({ evidence_urls: [...evList, path], updated_at: new Date().toISOString() }).eq('id', current.id);
         await writeAudit(current.id, current.case_code, 'EVIDENCE_UPLOADED', file.name);
-        showToast('EVIDENCE UPLOADED');
-        fetchCases(); fetchLogs();
+        showToast('EVIDENCE UPLOADED'); fetchCases(); fetchLogs();
       });
-
       document.getElementById('btn-add-url').addEventListener('click', async () => {
-        const url = document.getElementById('ev-url').value.trim();
-        if (!url) return;
-        const next = [...evList, url];
-        await sb.from('cases').update({ evidence_urls: next, updated_at: new Date().toISOString() }).eq('id', current.id);
-        await writeAudit(current.id, current.case_code, 'EVIDENCE_LINKED', url);
-        fetchCases(); fetchLogs();
+        const url = document.getElementById('ev-url').value.trim(); if (!url) return;
+        await sb.from('cases').update({ evidence_urls: [...evList, url], updated_at: new Date().toISOString() }).eq('id', current.id);
+        await writeAudit(current.id, current.case_code, 'EVIDENCE_LINKED', url); fetchCases(); fetchLogs();
       });
-
       document.getElementById('btn-pin').addEventListener('click', async () => {
         const nextPin = !current.is_pinned;
         await sb.from('cases').update({ is_pinned: nextPin, updated_at: new Date().toISOString() }).eq('id', current.id);
-        await writeAudit(current.id, current.case_code, nextPin ? 'PINNED' : 'UNPINNED');
-        fetchCases(); fetchLogs();
+        await writeAudit(current.id, current.case_code, nextPin ? 'PINNED' : 'UNPINNED'); fetchCases(); fetchLogs();
       });
-
-      document.getElementById('btn-copy').addEventListener('click', () => {
-        navigator.clipboard.writeText(`${current.case_code} — ${current.title}\n\n${current.summary || ''}\n\n${current.body || ''}`);
-        showToast('COPIED');
-      });
+      document.getElementById('btn-copy').addEventListener('click', () => { navigator.clipboard.writeText(`${current.case_code} — ${current.title}\n\n${current.body || ''}`); showToast('COPIED'); });
       document.getElementById('btn-md').addEventListener('click', () => downloadFile(`${current.case_code}.md`, `# ${current.case_code} — ${current.title}\n\n${current.body || ''}`, 'text/markdown'));
       document.getElementById('btn-json').addEventListener('click', () => downloadFile(`${current.case_code}.json`, JSON.stringify(current, null, 2), 'application/json'));
-
       document.getElementById('btn-status').addEventListener('click', async () => {
-        const order = ['CLASSIFIED', 'ACTIVE', 'DECLASSIFIED'];
-        const nextSt = order[(order.indexOf(current.status) + 1) % order.length];
+        const order = ['CLASSIFIED', 'ACTIVE', 'DECLASSIFIED'], nextSt = order[(order.indexOf(current.status) + 1) % order.length];
+        if (nextSt === 'CLASSIFIED' && !canAccessClassified()) return showToast('LV.04 REQUIRED FOR CLASSIFIED');
         await sb.from('cases').update({ status: nextSt, updated_at: new Date().toISOString() }).eq('id', current.id);
-        await writeAudit(current.id, current.case_code, 'STATUS_CHANGE', `${current.status} -> ${nextSt}`);
-        fetchCases(); fetchLogs();
+        await writeAudit(current.id, current.case_code, 'STATUS_CHANGE', `${current.status} -> ${nextSt}`); fetchCases(); fetchLogs();
       });
-
       document.getElementById('btn-edit').addEventListener('click', () => openModal(current));
       document.getElementById('btn-del').addEventListener('click', async () => {
         if (!confirm(`Delete ${current.case_code}?`)) return;
         await sb.from('cases').delete().eq('id', current.id);
-        await writeAudit(current.id, current.case_code, 'DELETED', current.title);
-        selectedId = null; fetchCases(); fetchLogs();
+        await writeAudit(current.id, current.case_code, 'DELETED', current.title); selectedId = null; fetchCases(); fetchLogs();
       });
     }
 
     function renderTimeline() {
       const sorted = [...cases].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
-      document.getElementById('timeline-list').innerHTML = sorted.map(c => `
-        <div class="timeline-item" data-id="${c.id}">
-          <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">${new Date(c.created_at).toLocaleString()} // <b style="color:var(--accent-soft);">${escapeHtml(c.case_code)}</b></div>
-          <div style="font-size:15px;font-weight:600;margin:4px 0;">${escapeHtml(c.title)}</div>
-          <div style="font-size:12px;color:var(--text-muted);">${escapeHtml(c.summary || '')}</div>
-        </div>
-      `).join('') || '<div class="viewer-empty">NO DATA</div>';
-      document.querySelectorAll('.timeline-item').forEach(el => el.addEventListener('click', () => {
-        selectedId = el.dataset.id; switchView('archive'); renderArchive();
-      }));
+      document.getElementById('timeline-list').innerHTML = sorted.map(c => `<div class="timeline-item" data-id="${c.id}"><div style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">${new Date(c.created_at).toLocaleString()} // <b style="color:var(--accent-soft);">${escapeHtml(c.case_code)}</b></div><div style="font-size:15px;font-weight:600;margin:4px 0;">${escapeHtml(c.title)}</div><div style="font-size:12px;color:var(--text-muted);">${escapeHtml(c.summary || '')}</div></div>`).join('') || '<div class="viewer-empty">NO DATA</div>';
+      document.querySelectorAll('.timeline-item').forEach(el => el.addEventListener('click', () => { selectedId = el.dataset.id; switchView('archive'); renderArchive(); }));
     }
 
     function renderGraph() {
-      const container = document.getElementById('graph-network');
-      if (!container || typeof vis === 'undefined') return;
-
-      const nodes = [];
-      const edges = [];
-      const tagSet = new Set();
-
+      const container = document.getElementById('graph-network'); if (!container || typeof vis === 'undefined') return;
+      const nodes = [], edges = [], tagSet = new Set();
       cases.forEach(c => {
-        const isSelected = c.id === selectedId;
-        const colorByStatus = c.status === 'CLASSIFIED' ? '#ef4444' : c.status === 'DECLASSIFIED' ? '#10b981' : '#635bff';
-        nodes.push({
-          id: `case:${c.id}`,
-          label: `${c.case_code}\n${c.title}`,
-          shape: 'dot',
-          size: isSelected ? 22 : 16,
-          color: {
-            background: colorByStatus,
-            border: isSelected ? '#ffffff' : '#a59eff',
-            highlight: { background: '#857df2', border: '#ffffff' }
-          },
-          font: { color: '#f4f5fa', face: 'JetBrains Mono', size: 11 }
-        });
-
+        const color = c.status === 'CLASSIFIED' ? '#ef4444' : c.status === 'DECLASSIFIED' ? '#10b981' : '#635bff';
+        nodes.push({ id: `case:${c.id}`, label: `${c.case_code}\n${c.title}`, shape: 'dot', size: c.id === selectedId ? 22 : 16, color: { background: color, border: c.id === selectedId ? '#fff' : '#a59eff' }, font: { color: '#f4f5fa', face: 'JetBrains Mono', size: 11 } });
         (c.tags || []).forEach(t => {
-          const tagId = `tag:${t}`;
-          if (!tagSet.has(tagId)) {
-            tagSet.add(tagId);
-            nodes.push({
-              id: tagId,
-              label: `#${t}`,
-              shape: 'diamond',
-              size: 11,
-              color: { background: '#1d1a38', border: '#857df2' },
-              font: { color: '#a5b4fc', face: 'JetBrains Mono', size: 10 }
-            });
-          }
-          edges.push({
-            from: `case:${c.id}`,
-            to: tagId,
-            color: { color: 'rgba(133,125,242,0.45)', highlight: '#ffffff' },
-            width: 1.5
-          });
+          const tid = `tag:${t}`;
+          if (!tagSet.has(tid)) { tagSet.add(tid); nodes.push({ id: tid, label: `#${t}`, shape: 'diamond', size: 11, color: { background: '#1d1a38', border: '#857df2' }, font: { color: '#a5b4fc', face: 'JetBrains Mono', size: 10 } }); }
+          edges.push({ from: `case:${c.id}`, to: tid, color: { color: 'rgba(133,125,242,0.45)' }, width: 1.5 });
         });
       });
-
-      const data = { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) };
-      const options = {
-        autoResize: true,
-        physics: {
-          barnesHut: { gravitationalConstant: -2400, springLength: 110, springConstant: 0.04 }
-        },
-        interaction: { hover: true, tooltipDelay: 120 }
-      };
-
       if (graphInstance) graphInstance.destroy();
-      graphInstance = new vis.Network(container, data, options);
-      graphInstance.on('click', (params) => {
-        if (!params.nodes.length) return;
-        const nid = params.nodes[0];
-        if (nid.startsWith('case:')) {
-          selectedId = nid.replace('case:', '');
-          switchView('archive');
-          renderArchive();
-        } else if (nid.startsWith('tag:')) {
-          setTagFilter(nid.replace('tag:', ''));
-          switchView('archive');
-        }
+      graphInstance = new vis.Network(container, { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) }, { autoResize: true, physics: { barnesHut: { gravitationalConstant: -2400, springLength: 110 } } });
+      graphInstance.on('click', (p) => {
+        if (!p.nodes.length) return;
+        const nid = p.nodes[0];
+        if (nid.startsWith('case:')) { selectedId = nid.replace('case:', ''); switchView('archive'); renderArchive(); }
+        else if (nid.startsWith('tag:')) { setTagFilter(nid.replace('tag:', '')); switchView('archive'); }
       });
     }
 
     function renderMap() {
-      const container = document.getElementById('leaflet-map');
-      if (!container || typeof L === 'undefined') return;
-
+      const container = document.getElementById('leaflet-map'); if (!container || typeof L === 'undefined') return;
       if (!mapInstance) {
         mapInstance = L.map(container, { zoomControl: true, attributionControl: false }).setView([35.6762, 139.6503], 3);
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 19
-        }).addTo(mapInstance);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(mapInstance);
         mapMarkersLayer = L.layerGroup().addTo(mapInstance);
       }
-
-      mapMarkersLayer.clearLayers();
-      const bounds = [];
-
+      mapMarkersLayer.clearLayers(); const bounds = [];
       cases.forEach(c => {
         let lat = c.lat, lng = c.lng;
         if ((lat == null || lng == null) && c.location) {
@@ -920,41 +671,71 @@
           if (key) [lat, lng] = CITY_COORDS[key];
         }
         if (lat == null || lng == null) return;
-
         const color = c.status === 'CLASSIFIED' ? '#ef4444' : c.status === 'DECLASSIFIED' ? '#10b981' : '#635bff';
-        const marker = L.circleMarker([Number(lat), Number(lng)], {
-          radius: 8,
-          fillColor: color,
-          color: '#ffffff',
-          weight: 2,
-          fillOpacity: 0.92
-        }).addTo(mapMarkersLayer);
-
+        const marker = L.circleMarker([Number(lat), Number(lng)], { radius: 8, fillColor: color, color: '#fff', weight: 2, fillOpacity: 0.92 }).addTo(mapMarkersLayer);
         marker.bindTooltip(`${c.case_code} — ${c.title}`, { direction: 'top', className: 'kio-tooltip' });
-        marker.on('click', () => {
-          selectedId = c.id;
-          switchView('archive');
-          renderArchive();
-        });
+        marker.on('click', () => { selectedId = c.id; switchView('archive'); renderArchive(); });
         bounds.push([Number(lat), Number(lng)]);
       });
-
-      setTimeout(() => {
-        mapInstance.invalidateSize();
-        if (bounds.length) mapInstance.fitBounds(bounds, { padding: [50, 50], maxZoom: 6 });
-      }, 80);
+      setTimeout(() => { mapInstance.invalidateSize(); if (bounds.length) mapInstance.fitBounds(bounds, { padding: [50, 50], maxZoom: 6 }); }, 80);
     }
 
     function renderAudit() {
-      document.getElementById('audit-tbody').innerHTML = logs.map(l => `
-        <tr>
-          <td>${new Date(l.created_at).toLocaleString()}</td>
-          <td style="color:var(--accent-soft);">${escapeHtml(l.case_code || '—')}</td>
-          <td>${escapeHtml(l.action)}</td>
-          <td style="color:var(--text-muted);">${escapeHtml(l.detail || '')}</td>
-        </tr>
-      `).join('') || '<tr><td colspan="4" style="color:var(--text-dim);">No logs yet.</td></tr>';
+      document.getElementById('audit-tbody').innerHTML = logs.map(l => `<tr><td>${new Date(l.created_at).toLocaleString()}</td><td style="color:var(--accent-soft);">${escapeHtml(l.case_code || '—')}</td><td>${escapeHtml(l.action)}</td><td style="color:var(--text-muted);">${escapeHtml(l.detail || '')}</td></tr>`).join('') || '<tr><td colspan="4" style="color:var(--text-dim);">No logs yet.</td></tr>';
     }
+
+    function renderClips(items) {
+      document.getElementById('clip-feed').innerHTML = items.map(it => `
+        <div class="clip-card">
+          <div>
+            <div style="font-size:13px;font-weight:600;">${escapeHtml(it.title)}</div>
+            <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);">${escapeHtml(it.link || '')}</div>
+          </div>
+          <button class="btn btn-sm btn-primary" data-clip-title="${escapeHtml(it.title)}" data-clip-link="${escapeHtml(it.link || '')}">Create Draft Case</button>
+        </div>
+      `).join('');
+      document.querySelectorAll('[data-clip-title]').forEach(btn => btn.addEventListener('click', () => {
+        openModal({
+          case_code: `CLIP-${String(cases.length + 1).padStart(3, '0')}`,
+          status: 'ACTIVE', reliability: 'C', source_type: 'OSINT',
+          title: btn.dataset.clipTitle, tags: ['RSS', 'CLIP'],
+          summary: `Clipped from ${btn.dataset.clipLink}`,
+          body: `# CLIPPED INTELLIGENCE\n\n- Source: ${btn.dataset.clipLink}\n- Headline: ${btn.dataset.clipTitle}\n\n## Assessment\n> Pending verification.`
+        });
+      }));
+    }
+
+    document.getElementById('btn-fetch-rss').addEventListener('click', async () => {
+      const url = document.getElementById('rss-url').value.trim(); if (!url) return;
+      showToast('FETCHING RSS...');
+      try {
+        const res = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`);
+        const xmlText = await res.text();
+        const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+        const items = [...doc.querySelectorAll('item')].slice(0, 12).map(el => ({
+          title: el.querySelector('title')?.textContent?.trim() || 'Untitled',
+          link: el.querySelector('link')?.textContent?.trim() || ''
+        }));
+        renderClips(items); showToast(`LOADED ${items.length} ITEMS`);
+      } catch { showToast('RSS FETCH FAILED (CORS/NETWORK)'); }
+    });
+
+    document.getElementById('btn-clip-manual').addEventListener('click', () => {
+      const title = document.getElementById('clip-title').value.trim(), link = document.getElementById('clip-url').value.trim();
+      if (!title && !link) return;
+      renderClips([{ title: title || link, link }]);
+    });
+
+    document.getElementById('btn-auto-brief').addEventListener('click', () => {
+      const raw = document.getElementById('case-raw-notes').value.trim();
+      const title = document.getElementById('case-title').value.trim() || 'Target Dossier';
+      const loc = document.getElementById('case-location').value.trim() || 'Unspecified';
+      const lines = raw ? raw.split('\n').map(l => l.trim()).filter(Boolean) : ['Initial observation pending'];
+      const bullets = lines.map(l => `- ${l.replace(/^[-*]\s*/, '')}`).join('\n');
+      document.getElementById('case-body').value = `# AUTO-DRAFT BRIEF // ${title}\n\n- Location: ${loc}\n\n## 1. Observed Facts\n${bullets}\n\n## 2. Analytical Hypotheses\n> Cross-check primary filings and timestamps.\n\n## 3. Next Verification Steps\n- Confirm source provenance\n- Archive supporting screenshots`;
+      if (!document.getElementById('case-summary').value.trim()) document.getElementById('case-summary').value = lines[0].slice(0, 140);
+      showToast('BRIEF AUTO-DRAFTED');
+    });
 
     function renderAll() {
       renderStats(); renderArchive(); renderTimeline();
@@ -966,7 +747,7 @@
     function switchView(view) {
       activeView = view;
       document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active-tab', b.dataset.view === view));
-      ['archive', 'timeline', 'graph', 'map', 'audit'].forEach(v => {
+      ['archive', 'timeline', 'graph', 'map', 'clipper', 'audit'].forEach(v => {
         document.getElementById(`view-${v}`).style.display = v === view ? (v === 'archive' ? 'grid' : 'block') : 'none';
       });
       if (view === 'graph') renderGraph();
@@ -977,10 +758,10 @@
     function openModal(item = null) {
       const draft = !item ? JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null') : null;
       const src = item || draft || {};
-      document.getElementById('modal-title').textContent = item ? `EDIT ${item.case_code}` : 'NEW CASE FILE';
-      document.getElementById('case-id').value = item ? item.id : '';
+      document.getElementById('modal-title').textContent = item?.id ? `EDIT ${item.case_code}` : 'NEW CASE FILE';
+      document.getElementById('case-id').value = item?.id || '';
       document.getElementById('case-code').value = src.case_code || `CASE #${String(cases.length + 1).padStart(3, '0')}`;
-      document.getElementById('case-status').value = src.status || 'CLASSIFIED';
+      document.getElementById('case-status').value = src.status || (canAccessClassified() ? 'CLASSIFIED' : 'ACTIVE');
       document.getElementById('case-reliability').value = src.reliability || 'B';
       document.getElementById('case-source-type').value = src.source_type || 'PRIMARY';
       document.getElementById('case-location').value = src.location || '';
@@ -1005,20 +786,17 @@
         body: document.getElementById('case-body').value
       }));
     });
-    document.querySelectorAll('[data-tpl]').forEach(b => b.addEventListener('click', () => {
-      document.getElementById('case-body').value = TEMPLATES[b.dataset.tpl];
-      caseForm.dispatchEvent(new Event('input'));
-    }));
+    document.querySelectorAll('[data-tpl]').forEach(b => b.addEventListener('click', () => { document.getElementById('case-body').value = TEMPLATES[b.dataset.tpl]; caseForm.dispatchEvent(new Event('input')); }));
 
     function openCmd() { cmdModal.classList.add('open'); cmdInput.value = ''; renderCmd(); setTimeout(() => cmdInput.focus(), 40); }
     function renderCmd() {
       const q = cmdInput.value.trim().toLowerCase();
       const actions = [
         { label: 'New Case File', kbd: 'N', run: () => openModal() },
+        { label: 'Switch to Clipper / RSS', kbd: 'R', run: () => switchView('clipper') },
         { label: 'Switch to Graph', kbd: 'G', run: () => switchView('graph') },
         { label: 'Switch to Map', kbd: 'M', run: () => switchView('map') },
         { label: 'Switch to Audit Log', kbd: 'A', run: () => switchView('audit') },
-        { label: 'Sync DB', kbd: 'S', run: () => { fetchCases(); fetchLogs(); } },
         ...cases.map(c => ({ label: `Open ${c.case_code} — ${c.title}`, kbd: c.status, run: () => { selectedId = c.id; switchView('archive'); renderArchive(); } }))
       ].filter(a => a.label.toLowerCase().includes(q));
       cmdList.innerHTML = actions.map((a, i) => `<div class="cmd-item" data-i="${i}"><span>${escapeHtml(a.label)}</span><span>${escapeHtml(a.kbd)}</span></div>`).join('');
@@ -1043,34 +821,29 @@
     caseForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const id = document.getElementById('case-id').value;
-      const latRaw = document.getElementById('case-lat').value;
-      const lngRaw = document.getElementById('case-lng').value;
-      const tagsRaw = document.getElementById('case-tags').value;
+      const statusVal = document.getElementById('case-status').value;
+      if (statusVal === 'CLASSIFIED' && !canAccessClassified()) return showToast('LV.04 REQUIRED FOR CLASSIFIED');
+      const latRaw = document.getElementById('case-lat').value, lngRaw = document.getElementById('case-lng').value, tagsRaw = document.getElementById('case-tags').value;
       const payload = {
-        case_code: document.getElementById('case-code').value.trim(),
-        status: document.getElementById('case-status').value,
-        reliability: document.getElementById('case-reliability').value,
-        source_type: document.getElementById('case-source-type').value,
-        location: document.getElementById('case-location').value.trim(),
-        lat: latRaw === '' ? null : Number(latRaw),
-        lng: lngRaw === '' ? null : Number(lngRaw),
-        title: document.getElementById('case-title').value.trim(),
-        tags: tagsRaw ? tagsRaw.split(',').map(t => t.trim()).filter(Boolean) : [],
-        summary: document.getElementById('case-summary').value.trim(),
-        body: document.getElementById('case-body').value,
-        updated_at: new Date().toISOString()
+        case_code: document.getElementById('case-code').value.trim(), status: statusVal,
+        reliability: document.getElementById('case-reliability').value, source_type: document.getElementById('case-source-type').value,
+        location: document.getElementById('case-location').value.trim(), lat: latRaw === '' ? null : Number(latRaw), lng: lngRaw === '' ? null : Number(lngRaw),
+        title: document.getElementById('case-title').value.trim(), tags: tagsRaw ? tagsRaw.split(',').map(t => t.trim()).filter(Boolean) : [],
+        summary: document.getElementById('case-summary').value.trim(), body: document.getElementById('case-body').value, updated_at: new Date().toISOString()
       };
       const btn = document.getElementById('btn-save-case'); btn.disabled = true; btn.textContent = 'SAVING...';
       const res = id ? await sb.from('cases').update(payload).eq('id', id).select() : await sb.from('cases').insert([payload]).select();
       btn.disabled = false; btn.textContent = 'Save Dossier';
       if (res.error) return showToast(`SAVE ERROR: ${res.error.message}`);
       if (!id) localStorage.removeItem(DRAFT_KEY);
-      const saved = res.data?.[0];
-      if (saved) selectedId = saved.id;
+      const saved = res.data?.[0]; if (saved) selectedId = saved.id;
       await writeAudit(saved?.id, payload.case_code, id ? 'UPDATED' : 'CREATED', payload.title);
-      closeModal(); showToast(id ? 'DOSSIER UPDATED' : 'CASE ARCHIVED');
-      fetchCases(); fetchLogs();
+      closeModal(); showToast(id ? 'DOSSIER UPDATED' : 'CASE ARCHIVED'); fetchCases(); fetchLogs();
     });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
 
     initSession();
   </script>
