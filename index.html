@@ -208,6 +208,7 @@
       <div class="topbar-right">
         <div class="status-pill" id="clearance-pill">CLR: LV.01</div>
         <button id="btn-cmd" class="btn btn-sm" type="button">Ctrl+K</button>
+        <button id="btn-ai-key" class="btn btn-sm" type="button">AI KEY</button>
         <div class="status-pill"><span class="status-dot"></span><span>LINK ONLINE</span></div>
         <div class="clocks">
           <span>UTC <b id="clock-utc">--:--:--</b></span>
@@ -336,7 +337,7 @@
         <div class="form-group"><label class="form-label" for="case-title">Title / Target</label><input id="case-title" class="input" type="text" required /></div>
         <div class="form-group"><label class="form-label" for="case-tags">Tags (comma-separated)</label><input id="case-tags" class="input" type="text" /></div>
         <div class="form-group"><label class="form-label" for="case-summary">Executive Summary</label><input id="case-summary" class="input" type="text" /></div>
-        <div class="form-group"><label class="form-label" for="case-raw-notes">Raw Notes (for Auto-Draft)</label><textarea id="case-raw-notes" class="textarea" style="min-height:90px;" placeholder="Paste raw notes, bullets, or URLs..."></textarea></div>
+        <div class="form-group"><label class="form-label" for="case-raw-notes">Raw Notes / Article Text (for Auto-Draft / Gemini AI)</label><textarea id="case-raw-notes" class="textarea" style="min-height:90px;" placeholder="Paste raw notes, bullets, or article text..."></textarea></div>
         <div class="form-group"><label class="form-label" for="case-body">Intelligence Brief (Markdown)</label><textarea id="case-body" class="textarea"></textarea></div>
         <div class="modal-actions">
           <button class="btn" type="button" id="btn-cancel-modal">Cancel</button>
@@ -361,6 +362,8 @@
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     const DRAFT_KEY = 'kio_case_draft_v1';
     const BUCKET = 'evidence';
+    const AI_KEY_STORAGE = 'kio_gemini_api_key_v1';
+    const AI_MODEL = 'gemini-3.8-flash';
 
     const CITY_COORDS = {
       tokyo: [35.6762, 139.6503], kawasaki: [35.5308, 139.7029], osaka: [34.6937, 135.5023],
@@ -395,6 +398,69 @@
     function showToast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); setTimeout(() => toastEl.classList.remove('show'), 2600); }
     function escapeHtml(str = '') { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
     function canAccessClassified() { return clearanceLevel >= 4; }
+
+    function updateAiKeyBtn() {
+      const btn = document.getElementById('btn-ai-key');
+      if (!btn) return;
+      const hasKey = !!localStorage.getItem(AI_KEY_STORAGE);
+      btn.textContent = hasKey ? 'AI: ON' : 'AI KEY';
+      btn.style.borderColor = hasKey ? '#10b981' : '';
+      btn.style.color = hasKey ? '#6ee7b7' : '';
+    }
+    updateAiKeyBtn();
+
+    document.getElementById('btn-ai-key')?.addEventListener('click', () => {
+      const current = localStorage.getItem(AI_KEY_STORAGE) || '';
+      const next = prompt('Gemini API Key (saved only in this browser localStorage; leave blank to clear):', current);
+      if (next === null) return;
+      if (next.trim()) {
+        localStorage.setItem(AI_KEY_STORAGE, next.trim());
+        showToast('GEMINI API KEY SAVED');
+      } else {
+        localStorage.removeItem(AI_KEY_STORAGE);
+        showToast('GEMINI API KEY CLEARED');
+      }
+      updateAiKeyBtn();
+    });
+
+    async function callGeminiBrief(title, location, rawNotes) {
+      const apiKey = localStorage.getItem(AI_KEY_STORAGE);
+      if (!apiKey) return null;
+
+      const promptText = `You are an OSINT intelligence analyst for "KIO // Kei Intelligence Office".
+Summarize and structure the following raw notes/article text into a concise, high-signal Markdown intelligence brief in Japanese (keep proper nouns and technical terms accurate).
+
+Title: ${title}
+Location: ${location}
+Raw Notes / Article:
+${rawNotes}
+
+Output ONLY Markdown using this structure:
+# INTELLIGENCE BRIEF // ${title}
+## 1. Executive Summary
+(2-3 sentences)
+## 2. Key Facts & Timeline
+- (bullet points)
+## 3. Analytical Hypotheses & Implications
+> (key insight)
+## 4. Verification Leads
+- (what to cross-check next)`;
+
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${AI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: promptText }] }]
+        })
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error?.message || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    }
 
     function renderMarkdown(raw = '') {
       const lines = escapeHtml(raw).split('\n');
@@ -726,15 +792,42 @@
       renderClips([{ title: title || link, link }]);
     });
 
-    document.getElementById('btn-auto-brief').addEventListener('click', () => {
+    document.getElementById('btn-auto-brief').addEventListener('click', async () => {
       const raw = document.getElementById('case-raw-notes').value.trim();
       const title = document.getElementById('case-title').value.trim() || 'Target Dossier';
       const loc = document.getElementById('case-location').value.trim() || 'Unspecified';
-      const lines = raw ? raw.split('\n').map(l => l.trim()).filter(Boolean) : ['Initial observation pending'];
+      const btn = document.getElementById('btn-auto-brief');
+
+      if (!raw) return showToast('PASTE RAW NOTES OR ARTICLE FIRST');
+
+      const hasKey = !!localStorage.getItem(AI_KEY_STORAGE);
+      if (hasKey) {
+        btn.disabled = true;
+        btn.textContent = 'ANALYZING...';
+        try {
+          const aiMarkdown = await callGeminiBrief(title, loc, raw);
+          if (aiMarkdown) {
+            document.getElementById('case-body').value = aiMarkdown;
+            if (!document.getElementById('case-summary').value.trim()) {
+              const firstLine = aiMarkdown.split('\n').find(l => l.trim() && !l.startsWith('#')) || raw.slice(0, 120);
+              document.getElementById('case-summary').value = firstLine.replace(/^[-*>\s]+/, '').slice(0, 140);
+            }
+            showToast('AI BRIEF GENERATED (GEMINI)');
+            return;
+          }
+        } catch (err) {
+          showToast(`AI ERROR: ${err.message}`);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Auto-Draft Brief';
+        }
+      }
+
+      const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
       const bullets = lines.map(l => `- ${l.replace(/^[-*]\s*/, '')}`).join('\n');
       document.getElementById('case-body').value = `# AUTO-DRAFT BRIEF // ${title}\n\n- Location: ${loc}\n\n## 1. Observed Facts\n${bullets}\n\n## 2. Analytical Hypotheses\n> Cross-check primary filings and timestamps.\n\n## 3. Next Verification Steps\n- Confirm source provenance\n- Archive supporting screenshots`;
       if (!document.getElementById('case-summary').value.trim()) document.getElementById('case-summary').value = lines[0].slice(0, 140);
-      showToast('BRIEF AUTO-DRAFTED');
+      showToast('DRAFTED LOCALLY (SET AI KEY FOR GEMINI)');
     });
 
     function renderAll() {
@@ -793,6 +886,7 @@
       const q = cmdInput.value.trim().toLowerCase();
       const actions = [
         { label: 'New Case File', kbd: 'N', run: () => openModal() },
+        { label: 'Set Gemini AI Key', kbd: 'AI', run: () => document.getElementById('btn-ai-key').click() },
         { label: 'Switch to Clipper / RSS', kbd: 'R', run: () => switchView('clipper') },
         { label: 'Switch to Graph', kbd: 'G', run: () => switchView('graph') },
         { label: 'Switch to Map', kbd: 'M', run: () => switchView('map') },
