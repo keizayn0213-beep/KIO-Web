@@ -1,0 +1,22 @@
+name: KIO Weekly Digest
+
+on:
+  schedule:
+    - cron: '0 12 * * 0'
+  workflow_dispatch:
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install supabase
+      - env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          KIO_USER_ID: ${{ secrets.KIO_USER_ID }}
+        run: python -c "import os, json, urllib.request; from datetime import datetime, timedelta, timezone; from supabase import create_client; sb=create_client(os.environ['SUPABASE_URL'], os.environ['SUPABASE_SERVICE_ROLE_KEY']); since=(datetime.now(timezone.utc)-timedelta(days=7)).isoformat(); rows=sb.table('cases').select('case_code,title,summary,location,tags').gte('created_at',since).limit(40).execute().data or []; uid=os.environ.get('KIO_USER_ID') or (sb.table('cases').select('user_id').not_.is_('user_id','null').limit(1).execute().data[0]['user_id'] if sb.table('cases').select('user_id').not_.is_('user_id','null').limit(1).execute().data else None); prompt='直近1週間のケースから週次ブリーフィングをJSON {\"title\":\"...\",\"summary\":\"...\",\"body\":\"...\"} で作成。titleは日英ミックス。実務トーン。'+json.dumps(rows,ensure_ascii=False); url=f'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={os.environ[\"GEMINI_API_KEY\"]}'; req=urllib.request.Request(url,data=json.dumps({'contents':[{'parts':[{'text':prompt}]}],'generationConfig':{'temperature':0.2,'responseMimeType':'application/json'}}).encode(),headers={'Content-Type':'application/json'},method='POST'); data=json.loads(urllib.request.urlopen(req,timeout=45).read().decode()); parsed=json.loads(data['candidates'][0]['content']['parts'][0]['text']); uid and sb.table('cases').insert({'user_id':uid,'case_code':'WK-'+datetime.now(timezone.utc).strftime('%Y%m%d'),'status':'ACTIVE','reliability':'B','source_type':'OSINT','location':'Global','title':parsed['title'],'tags':['WEEKLY','DIGEST'],'summary':parsed['summary'],'body':parsed['body'],'updated_at':datetime.now(timezone.utc).isoformat()}).execute()"
