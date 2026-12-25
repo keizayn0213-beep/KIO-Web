@@ -98,6 +98,18 @@ def call_gemini(prompt: str) -> str:
 def clean_html(text: str) -> str:
     return re.sub(r"<[^>]+>", "", text or "").strip()
 
+def resolve_user_id() -> str | None:
+    env_uid = (os.environ.get("KIO_USER_ID") or "").strip()
+    if env_uid:
+        return env_uid
+    try:
+        res = supabase.table("cases").select("user_id").not_.is_("user_id", "null").limit(1).execute()
+        if res.data and res.data[0].get("user_id"):
+            return res.data[0]["user_id"]
+    except Exception as e:
+        print(f"Could not infer user_id from existing cases: {e}")
+    return None
+
 def run():
     raw_items = []
     feed_rows = []
@@ -106,7 +118,7 @@ def run():
     for feed in FEEDS:
         try:
             parsed = feedparser.parse(feed["url"])
-            for entry in parsed.entries[:5]:  # 各サイト最新5件ずつ（最大45件）
+            for entry in parsed.entries[:5]:
                 link = entry.get("link", "")
                 if not link or is_paywalled(link):
                     continue
@@ -181,6 +193,10 @@ def run():
         print("No important articles selected.")
         return
 
+    default_user_id = resolve_user_id()
+    if not default_user_id:
+        raise RuntimeError("Missing user_id: set KIO_USER_ID secret or ensure at least one row in cases has user_id.")
+
     today_str = datetime.now(timezone.utc).strftime("%m%d")
     inserted = 0
     for idx, item in enumerate(selected, start=1):
@@ -188,6 +204,7 @@ def run():
         if is_paywalled(src_url):
             continue
         case_row = {
+            "user_id": default_user_id,
             "case_code": f"BRF-{today_str}-{idx:02d}",
             "status": "ACTIVE",
             "reliability": "B",
