@@ -12,26 +12,59 @@ GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
 
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
-# 完全無料・ペイウォールなしの3ソースのみ
+# 完全無料・ペイウォールなしの複数ソース（各分野3ソースずつ）
 FEEDS = [
+    # --- 地政学・国際情勢 ---
     {
         "source": "BBC World",
         "category": "geopolitics",
         "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
     },
     {
+        "source": "Al Jazeera",
+        "category": "geopolitics",
+        "url": "https://www.aljazeera.com/xml/rss/all.xml",
+    },
+    {
+        "source": "The Diplomat",
+        "category": "geopolitics",
+        "url": "https://thediplomat.com/feed/",
+    },
+    # --- アメリカ市場・経済 ---
+    {
         "source": "CNBC Business",
         "category": "us_market",
         "url": "https://www.cnbc.com/id/10001147/device/rss/rss.html",
     },
     {
+        "source": "CNBC Economy",
+        "category": "us_market",
+        "url": "https://www.cnbc.com/id/20910258/device/rss/rss.html",
+    },
+    {
+        "source": "Yahoo Finance",
+        "category": "us_market",
+        "url": "https://finance.yahoo.com/news/rssindex",
+    },
+    # --- 東南アジア・アジア市場 ---
+    {
         "source": "CNA Asia",
         "category": "sea_market",
         "url": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6511",
     },
+    {
+        "source": "CNA Business",
+        "category": "sea_market",
+        "url": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6936",
+    },
+    {
+        "source": "SEA Business Wire",
+        "category": "sea_market",
+        "url": "https://news.google.com/rss/search?q=Southeast+Asia+economy+OR+business+when:1d&hl=en-US&gl=US&ceid=US:en",
+    },
 ]
 
-# 有料ペイウォール系ドメインは念のため除外
+# 有料ペイウォール系ドメインは除外
 PAYWALL_DOMAINS = (
     "ft.com",
     "asia.nikkei.com",
@@ -67,39 +100,61 @@ def clean_html(text: str) -> str:
 
 def run():
     raw_items = []
+    feed_rows = []
+    now_iso = datetime.now(timezone.utc).isoformat()
+
     for feed in FEEDS:
-        parsed = feedparser.parse(feed["url"])
-        for entry in parsed.entries[:8]:
-            link = entry.get("link", "")
-            if not link or is_paywalled(link):
-                continue
-            raw_items.append({
-                "source": feed["source"],
-                "category": feed["category"],
-                "title": entry.get("title", "").strip(),
-                "url": link,
-                "summary": clean_html(entry.get("summary", ""))[:300],
-            })
+        try:
+            parsed = feedparser.parse(feed["url"])
+            for entry in parsed.entries[:5]:  # 各サイト最新5件ずつ（最大45件）
+                link = entry.get("link", "")
+                if not link or is_paywalled(link):
+                    continue
+                title = entry.get("title", "").strip()
+                summary = clean_html(entry.get("summary", ""))[:350]
+                item = {
+                    "source": feed["source"],
+                    "category": feed["category"],
+                    "title": title,
+                    "url": link,
+                    "summary": summary,
+                }
+                raw_items.append(item)
+                feed_rows.append({
+                    **item,
+                    "published_at": now_iso,
+                })
+        except Exception as e:
+            print(f"Error fetching {feed['source']}: {e}")
 
     if not raw_items:
         print("No RSS items fetched.")
         return
 
-    # 既存のURLと重複するものは除外
+    # 1. Live Wire（kio_news_feedテーブル）に保存
+    try:
+        supabase.table("kio_news_feed").upsert(
+            feed_rows, on_conflict="url", ignore_duplicates=True
+        ).execute()
+        print(f"Synced {len(feed_rows)} items to kio_news_feed.")
+    except Exception as e:
+        print(f"Error syncing to kio_news_feed: {e}")
+
+    # 2. 既存のcasesのURLと重複するものは除外
     existing_res = supabase.table("cases").select("evidence_urls").limit(200).execute()
     existing_urls = set()
     for row in (existing_res.data or []):
         for u in (row.get("evidence_urls") or []):
             existing_urls.add(u)
 
-    candidates = [x for x in raw_items if x["url"] not in existing_urls][:20]
+    candidates = [x for x in raw_items if x["url"] not in existing_urls][:24]
     if not candidates:
-        print("No new candidate articles.")
+        print("No new candidate articles for auto-case.")
         return
 
     prompt = f"""
 あなたはビジネス・地政学リサーチのアナリストです。
-以下のニュース一覧から「世界的な地政学的リスク」および「東南アジア・アメリカ市場でのビジネス意思決定」に本当に重要なものだけを最大4件まで厳選してください。
+以下の複数ソースのニュース一覧から「世界的な地政学的リスク」および「東南アジア・アメリカ市場でのビジネス意思決定」に本当に重要なものだけを最大4件まで厳選してください。
 
 出力は以下のJSON配列形式のみとしてください。大げさな表現やAIっぽい前置きは使わず、実務的なトーンで書いてください。
 題名(title)は必ず「英語の簡潔なヘッドライン / 日本語の短い要点」のように英語と日本語を混ぜてください。
@@ -120,7 +175,8 @@ def run():
 {json.dumps(candidates, ensure_ascii=False)}
 """
     raw_json = call_gemini(prompt)
-    selected = json.loads(raw_json)
+    cleaned_json = raw_json.replace("```json", "").replace("```", "").strip()
+    selected = json.loads(cleaned_json)
     if not isinstance(selected, list) or not selected:
         print("No important articles selected.")
         return
@@ -142,7 +198,7 @@ def run():
             "summary": item.get("summary", ""),
             "body": item.get("body", ""),
             "evidence_urls": [src_url] if src_url else [],
-            "updated_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": now_iso,
         }
         supabase.table("cases").insert(case_row).execute()
         inserted += 1
