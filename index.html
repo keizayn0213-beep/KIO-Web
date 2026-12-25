@@ -248,6 +248,7 @@
           <option value="CREATED">SORT: CREATED</option>
           <option value="CODE">SORT: CASE #</option>
         </select>
+        <button id="btn-today" class="btn" type="button">TODAY</button>
         <button id="btn-refresh" class="btn" type="button">Sync DB</button>
         <button id="btn-new-case" class="btn btn-primary" type="button">+ New Case</button>
       </div>
@@ -284,13 +285,13 @@
           <button class="btn btn-primary" id="btn-quick-ingest" type="button">Create Case from URL</button>
         </div>
 
-        <div class="viewer-section-label">Live Wire // Free Sources (BBC / CNBC / CNA)</div>
+        <div class="viewer-section-label">Live Wire // Free Sources (BBC / Al Jazeera / CNBC / CNA)</div>
         <div class="evidence-controls" style="margin-bottom:16px;">
           <select id="feed-category-filter" class="select" style="width:210px;">
             <option value="ALL">REGION: ALL</option>
-            <option value="geopolitics">GEOPOLITICS (BBC)</option>
-            <option value="us_market">US MARKET (CNBC)</option>
-            <option value="sea_market">SEA MARKET (CNA)</option>
+            <option value="geopolitics">GEOPOLITICS</option>
+            <option value="us_market">US MARKET</option>
+            <option value="sea_market">SEA MARKET</option>
           </select>
           <button class="btn" id="btn-load-auto-feed" type="button">Refresh Wire</button>
         </div>
@@ -399,7 +400,7 @@
       mkt: `# MARKETING & GROWTH DOSSIER\n\n## 1. Positioning\n- \n\n## 2. Channel Breakdown\n- \n\n## 3. Takeaways\n- `
     };
 
-    let cases = [], logs = [], wireItems = [], selectedId = null, activeTag = null, activeView = 'archive';
+    let cases = [], logs = [], wireItems = [], selectedId = null, activeTag = null, activeView = 'archive', todayOnly = false;
     let clearanceLevel = 1, graphInstance = null, mapInstance = null, mapMarkersLayer = null;
 
     const authScreen = document.getElementById('auth-screen');
@@ -649,7 +650,7 @@ ${rawNotes}
       const targetUrl = urlInput.value.trim();
       if (!targetUrl) return showToast('PASTE A URL FIRST');
       if (isPaywalled(targetUrl)) {
-        return alert('This domain is paywalled. Use a free article URL (e.g. BBC, CNBC, CNA) or paste text into Raw Notes.');
+        return alert('This domain is paywalled. Use a free article URL (e.g. BBC, Al Jazeera, CNBC, CNA) or paste text into Raw Notes.');
       }
 
       const apiKey = localStorage.getItem(AI_KEY_STORAGE);
@@ -687,6 +688,8 @@ URL: ${targetUrl}
   "title": "English Headline / 日本語の短い要点",
   "summary": "1〜2文で要点",
   "location": "関連する国・地域名",
+  "lat": 35.6762,
+  "lng": 139.6503,
   "tags": ["OSINT", "タグ1", "タグ2"],
   "body": "# [title]\\n\\n- **Source:** ${targetUrl}\\n\\n## Key Points\\n- (英語要点)\\n- (日本語要点)\\n\\n## Assessment\\n(ビジネス・地政学的な影響を簡潔に)"
 }`;
@@ -713,6 +716,8 @@ URL: ${targetUrl}
           reliability: 'B',
           source_type: 'OSINT',
           location: parsed.location || 'Global',
+          lat: typeof parsed.lat === 'number' ? parsed.lat : null,
+          lng: typeof parsed.lng === 'number' ? parsed.lng : null,
           title: parsed.title || pageTitle,
           tags: Array.isArray(parsed.tags) ? parsed.tags : ['OSINT'],
           summary: parsed.summary || '',
@@ -744,6 +749,10 @@ URL: ${targetUrl}
     function getFilteredCases() {
       const q = searchInput.value.trim().toLowerCase(), st = statusFilter.value, sort = sortSelect.value;
       const list = cases.filter(c => {
+        if (todayOnly) {
+          const isRecent = (Date.now() - new Date(c.created_at || 0).getTime()) < 86400000;
+          if (!isRecent) return false;
+        }
         if (st !== 'ALL' && c.status !== st) return false;
         if (activeTag && !(c.tags || []).includes(activeTag)) return false;
         if (!q) return true;
@@ -829,6 +838,7 @@ URL: ${targetUrl}
           <div class="viewer-actions">
             <button class="btn btn-sm btn-pin ${current.is_pinned ? 'pinned' : ''}" id="btn-pin">${current.is_pinned ? 'Pinned' : 'Pin'}</button>
             <button class="btn btn-sm" id="btn-copy">Copy</button>
+            <button class="btn btn-sm" id="btn-nova" style="border-color:var(--accent-soft);color:#c7d2fe;">Nova</button>
             <button class="btn btn-sm" id="btn-md">.MD</button>
             <button class="btn btn-sm" id="btn-json">.JSON</button>
             <button class="btn btn-sm" id="btn-status">Status</button>
@@ -881,6 +891,20 @@ URL: ${targetUrl}
         await writeAudit(current.id, current.case_code, nextPin ? 'PINNED' : 'UNPINNED'); fetchCases(); fetchLogs();
       });
       document.getElementById('btn-copy').addEventListener('click', () => { navigator.clipboard.writeText(`${current.case_code} — ${current.title}\n\n${current.body || ''}`); showToast('COPIED'); });
+      document.getElementById('btn-nova')?.addEventListener('click', () => {
+        const sources = (current.evidence_urls || []).join('\n');
+        const novaPrompt = [
+          `[KIO BRIEF -> NOVA]`,
+          `Case: ${current.case_code} | ${current.title}`,
+          `Region: ${current.location || 'Global'} | Tags: ${(current.tags || []).join(', ')}`,
+          `Summary: ${current.summary || ''}`,
+          sources ? `Sources:\n${sources}` : '',
+          `\n--- Body ---\n${current.body || ''}`,
+          `\n--- Request ---\n上記を踏まえて、ビジネス上の次のアクション候補と確認すべき論点を3点に整理して。`
+        ].filter(Boolean).join('\n');
+        navigator.clipboard.writeText(novaPrompt);
+        showToast('COPIED FOR NOVA');
+      });
       document.getElementById('btn-md').addEventListener('click', () => downloadFile(`${current.case_code}.md`, `# ${current.case_code} — ${current.title}\n\n${current.body || ''}`, 'text/markdown'));
       document.getElementById('btn-json').addEventListener('click', () => downloadFile(`${current.case_code}.json`, JSON.stringify(current, null, 2), 'application/json'));
       document.getElementById('btn-status').addEventListener('click', async () => {
@@ -1091,6 +1115,7 @@ URL: ${targetUrl}
       const q = cmdInput.value.trim().toLowerCase();
       const actions = [
         { label: 'New Case File', kbd: 'N', run: () => openModal() },
+        { label: 'Toggle Today Filter', kbd: 'T', run: () => document.getElementById('btn-today').click() },
         { label: 'Set Synthesis Key', kbd: 'KEY', run: () => document.getElementById('btn-ai-key').click() },
         { label: 'Switch to Wire / RSS', kbd: 'W', run: () => switchView('clipper') },
         { label: 'Switch to Graph', kbd: 'G', run: () => switchView('graph') },
@@ -1106,14 +1131,37 @@ URL: ${targetUrl}
     cmdInput.addEventListener('input', renderCmd);
     cmdModal.addEventListener('click', (e) => { if (e.target === cmdModal) cmdModal.classList.remove('open'); });
     window.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (appScreen.style.display === 'flex') openCmd(); }
-      if (e.key === 'Escape') { cmdModal.classList.remove('open'); closeModal(); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (appScreen.style.display === 'flex') openCmd();
+        return;
+      }
+      if (e.key === 'Escape') { cmdModal.classList.remove('open'); closeModal(); return; }
+
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || modal.classList.contains('open')) return;
+      if (activeView !== 'archive') return;
+
+      const k = e.key.toLowerCase();
+      if (k === 'j' || k === 'k') {
+        const list = getFilteredCases();
+        if (!list.length) return;
+        const idx = list.findIndex(c => c.id === selectedId);
+        const nextIdx = k === 'j' ? Math.min(idx + 1, list.length - 1) : Math.max(idx - 1, 0);
+        selectedId = list[nextIdx].id;
+        renderArchive();
+      }
     });
 
     document.getElementById('btn-new-case').addEventListener('click', () => openModal());
     document.getElementById('btn-close-modal').addEventListener('click', closeModal);
     document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
     document.getElementById('btn-clear-tag').addEventListener('click', () => setTagFilter(null));
+    document.getElementById('btn-today').addEventListener('click', (e) => {
+      todayOnly = !todayOnly;
+      e.currentTarget.classList.toggle('active-tab', todayOnly);
+      renderArchive();
+    });
     document.getElementById('btn-refresh').addEventListener('click', () => { fetchCases(); fetchLogs(); fetchWireFeed(); showToast('SYNCED'); });
     [searchInput, statusFilter, sortSelect].forEach(el => el.addEventListener('input', renderArchive));
 
