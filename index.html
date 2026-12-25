@@ -278,15 +278,21 @@
       </div>
 
       <div class="panel-view hud-frame" id="view-clipper" style="display:none;">
+        <div class="viewer-section-label">Quick Ingest // Paste URL to Create Case</div>
+        <div class="evidence-controls" style="margin-bottom:26px;">
+          <input id="quick-url-input" class="input" type="url" placeholder="https://... (paste any article link)" style="flex:1;min-width:260px;" />
+          <button class="btn btn-primary" id="btn-quick-ingest" type="button">Create Case from URL</button>
+        </div>
+
         <div class="viewer-section-label">Live Wire // Geopolitics, US &amp; SEA Markets</div>
         <div class="evidence-controls" style="margin-bottom:16px;">
           <select id="feed-category-filter" class="select" style="width:210px;">
             <option value="ALL">REGION: ALL</option>
-            <option value="geopolitics">GEOPOLITICS (FT)</option>
+            <option value="geopolitics">GEOPOLITICS (BBC)</option>
             <option value="us_market">US MARKET (CNBC)</option>
-            <option value="sea_market">SEA MARKET</option>
+            <option value="sea_market">SEA MARKET (CNA)</option>
           </select>
-          <button class="btn btn-primary" id="btn-load-auto-feed" type="button">Refresh Wire</button>
+          <button class="btn" id="btn-load-auto-feed" type="button">Refresh Wire</button>
         </div>
         <div class="clip-feed" id="auto-feed-list" style="margin-bottom:28px;"></div>
 
@@ -375,8 +381,8 @@
     const DRAFT_KEY = 'kio_case_draft_v1';
     const BUCKET = 'evidence';
     const AI_KEY_STORAGE = 'kio_gemini_api_key_v1';
-    const AI_MODEL = 'gemini-3.5-flash-lite';
-    const AI_TIMEOUT_MS = 15000;
+    const AI_MODEL = 'gemini-2.5-flash';
+    const AI_TIMEOUT_MS = 20000;
 
     const CITY_COORDS = {
       tokyo: [35.6762, 139.6503], kawasaki: [35.5308, 139.7029], osaka: [34.6937, 135.5023],
@@ -440,12 +446,12 @@
       const apiKey = localStorage.getItem(AI_KEY_STORAGE);
       if (!apiKey) return null;
 
-      const promptText = `必ず以下の形式と文字数制限だけを守って出力してください。余計な前置きや解説は禁止です。
+      const promptText = `必ず以下の形式と文字数制限だけを守って出力してください。余計な前置きや解説は禁止です。実務的なトーンで書いてください。
 
 【ルール】
 - ## Summary (JP) の中は日本語で書くこと（固有名詞・略語のみ英語可）
 - ## Summary (EN) の中は英語で書くこと
-- 全体で6行以内、各項目は1文（40文字以内／15語以内）で超簡潔にまとめること
+- 全体で6行以内、各項目は1文で簡潔にまとめること
 
 対象タイトル: ${title}
 地域: ${location}
@@ -573,7 +579,6 @@ ${rawNotes}
         .order('created_at', { ascending: false })
         .limit(60);
       if (error) {
-        showToast(`WIRE ERROR: ${error.message}`);
         return;
       }
       wireItems = data || [];
@@ -637,6 +642,86 @@ ${rawNotes}
       showToast('WIRE REFRESHED');
     });
     document.getElementById('feed-category-filter')?.addEventListener('change', renderWireFeed);
+
+    document.getElementById('btn-quick-ingest')?.addEventListener('click', async () => {
+      const urlInput = document.getElementById('quick-url-input');
+      const targetUrl = urlInput.value.trim();
+      if (!targetUrl) return showToast('PASTE A URL FIRST');
+
+      const apiKey = localStorage.getItem(AI_KEY_STORAGE);
+      if (!apiKey) return showToast('SET SYNTH KEY FIRST (TOP BAR)');
+
+      const btn = document.getElementById('btn-quick-ingest');
+      btn.disabled = true;
+      btn.textContent = 'BUILDING CASE...';
+
+      try {
+        const res = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`);
+        const html = await res.text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        doc.querySelectorAll('script, style, nav, footer, header').forEach(el => el.remove());
+        const pageTitle = doc.querySelector('title')?.textContent?.trim() || targetUrl;
+        const bodyText = (doc.body?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 4500);
+
+        const prompt = `
+以下の記事からKIOのケースファイルを作成してください。
+出力はJSONオブジェクトのみとし、大げさな表現は避けて実務的なトーンで書いてください。
+題名(title)は必ず「英語の簡潔なヘッドライン / 日本語の短い要点」のように英語と日本語を混ぜてください。
+
+URL: ${targetUrl}
+元タイトル: ${pageTitle}
+本文抜粋: ${bodyText}
+
+{
+  "title": "English Headline / 日本語の短い要点",
+  "summary": "1〜2文で要点",
+  "location": "関連する国・地域名",
+  "tags": ["OSINT", "タグ1", "タグ2"],
+  "body": "# [title]\\n\\n- **Source:** ${targetUrl}\\n\\n## Key Points\\n- (英語要点)\\n- (日本語要点)\\n\\n## Assessment\\n(ビジネス・地政学的な影響を簡潔に)"
+}`;
+
+        const aiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${AI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
+          })
+        });
+        const aiData = await aiRes.json();
+        const parsed = JSON.parse(aiData.candidates[0].content.parts[0].text);
+
+        const payload = {
+          case_code: `URL-${String(cases.length + 1).padStart(3, '0')}`,
+          status: 'ACTIVE',
+          reliability: 'B',
+          source_type: 'OSINT',
+          location: parsed.location || 'Global',
+          title: parsed.title || pageTitle,
+          tags: Array.isArray(parsed.tags) ? parsed.tags : ['OSINT'],
+          summary: parsed.summary || '',
+          body: parsed.body || '',
+          evidence_urls: [targetUrl],
+          updated_at: new Date().toISOString()
+        };
+
+        const { data, error } = await sb.from('cases').insert([payload]).select();
+        if (error) throw new Error(error.message);
+
+        const saved = data?.[0];
+        if (saved) selectedId = saved.id;
+        urlInput.value = '';
+        await writeAudit(saved?.id, payload.case_code, 'URL_INGESTED', payload.title);
+        showToast('CASE CREATED FROM URL');
+        fetchCases(); fetchLogs();
+        switchView('archive');
+      } catch (err) {
+        showToast(`INGEST ERROR: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Create Case from URL';
+      }
+    });
 
     function getFilteredCases() {
       const q = searchInput.value.trim().toLowerCase(), st = statusFilter.value, sort = sortSelect.value;
