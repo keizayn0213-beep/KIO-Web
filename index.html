@@ -375,6 +375,29 @@
     </div>
   </div>
 
+  <!-- Set Password Modal (Invite / Recovery) -->
+  <div id="set-pw-modal" class="modal-backdrop" style="z-index:2000;">
+    <div class="modal hud-frame" style="max-width:420px;padding:28px;">
+      <div class="modal-header" style="margin-bottom:14px;">
+        <span class="modal-title" style="color:var(--accent-soft);">KIO // ACCESS SETUP</span>
+      </div>
+      <div style="font-size:15px;font-weight:700;margin-bottom:8px;">Set Your Password</div>
+      <p style="font-size:12px;color:var(--text-muted);line-height:1.55;margin-bottom:16px;">
+        招待リンクの認証が完了しました。次回以降のログインに使うパスワードを設定してください（8文字以上）。
+      </p>
+      <div class="form-group">
+        <label class="form-label" for="set-pw-input">New Password</label>
+        <input id="set-pw-input" class="input" type="password" placeholder="Min 8 characters" autocomplete="new-password" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="set-pw-confirm">Confirm Password</label>
+        <input id="set-pw-confirm" class="input" type="password" placeholder="Re-enter password" autocomplete="new-password" />
+      </div>
+      <div id="set-pw-msg" style="font-family:var(--font-mono);font-size:11px;min-height:18px;margin-bottom:12px;color:#fca5a5;"></div>
+      <button id="set-pw-submit" class="btn btn-primary btn-full" type="button">SAVE PASSWORD &amp; ENTER KIO</button>
+    </div>
+  </div>
+
   <div id="toast"></div>
 
   <script>
@@ -1240,6 +1263,66 @@ URL: ${targetUrl}
       await writeAudit(saved?.id, payload.case_code, id ? 'UPDATED' : 'CREATED', payload.title);
       closeModal(); showToast(id ? 'DOSSIER UPDATED' : 'CASE ARCHIVED'); fetchCases(); fetchLogs();
     });
+
+    (function initInvitePasswordFlow() {
+      const pwModal = document.getElementById('set-pw-modal');
+      const pwInput = document.getElementById('set-pw-input');
+      const pwConfirm = document.getElementById('set-pw-confirm');
+      const msgEl = document.getElementById('set-pw-msg');
+      const submitBtn = document.getElementById('set-pw-submit');
+      if (!pwModal || !submitBtn) return;
+
+      const hash = window.location.hash || '';
+      if (hash.includes('type=invite') || hash.includes('type=recovery')) {
+        pwModal.classList.add('open');
+      }
+
+      sb.auth.onAuthStateChange((event) => {
+        if (event === 'PASSWORD_RECOVERY') {
+          pwModal.classList.add('open');
+        }
+      });
+
+      submitBtn.addEventListener('click', async () => {
+        const pw = pwInput.value.trim();
+        const confirm = pwConfirm.value.trim();
+
+        if (pw.length < 8) {
+          msgEl.style.color = '#fca5a5';
+          msgEl.textContent = '8文字以上のパスワードを入力してください。';
+          return;
+        }
+        if (pw !== confirm) {
+          msgEl.style.color = '#fca5a5';
+          msgEl.textContent = '確認用パスワードが一致しません。';
+          return;
+        }
+
+        submitBtn.disabled = true;
+        msgEl.style.color = '#a5b4fc';
+        msgEl.textContent = 'SAVING...';
+
+        try {
+          const { error } = await sb.auth.updateUser({ password: pw });
+          if (error) throw error;
+
+          msgEl.style.color = '#6ee7b7';
+          msgEl.textContent = '設定完了！KIO を開きます...';
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+          showToast('PASSWORD SET');
+
+          setTimeout(() => {
+            pwModal.classList.remove('open');
+            submitBtn.disabled = false;
+            initSession();
+          }, 800);
+        } catch (err) {
+          submitBtn.disabled = false;
+          msgEl.style.color = '#fca5a5';
+          msgEl.textContent = err?.message || 'パスワード設定に失敗しました。';
+        }
+      });
+    })();
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
