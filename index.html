@@ -208,7 +208,7 @@
       <div class="topbar-right">
         <div class="status-pill" id="clearance-pill">CLR: LV.01</div>
         <button id="btn-cmd" class="btn btn-sm" type="button">Ctrl+K</button>
-        <button id="btn-ai-key" class="btn btn-sm" type="button">AI KEY</button>
+        <button id="btn-ai-key" class="btn btn-sm" type="button">SYNTH KEY</button>
         <div class="status-pill"><span class="status-dot"></span><span>LINK ONLINE</span></div>
         <div class="clocks">
           <span>UTC <b id="clock-utc">--:--:--</b></span>
@@ -231,7 +231,7 @@
         <button class="btn btn-sm" data-view="timeline" type="button">TIMELINE</button>
         <button class="btn btn-sm" data-view="graph" type="button">GRAPH</button>
         <button class="btn btn-sm" data-view="map" type="button">MAP</button>
-        <button class="btn btn-sm" data-view="clipper" type="button">CLIPPER / RSS</button>
+        <button class="btn btn-sm" data-view="clipper" type="button">WIRE / RSS</button>
         <button class="btn btn-sm" data-view="audit" type="button">AUDIT LOG</button>
       </div>
 
@@ -278,10 +278,22 @@
       </div>
 
       <div class="panel-view hud-frame" id="view-clipper" style="display:none;">
-        <div class="viewer-section-label">RSS Feed &amp; URL Clipper</div>
+        <div class="viewer-section-label">Live Wire // Geopolitics, US &amp; SEA Markets</div>
+        <div class="evidence-controls" style="margin-bottom:16px;">
+          <select id="feed-category-filter" class="select" style="width:210px;">
+            <option value="ALL">REGION: ALL</option>
+            <option value="geopolitics">GEOPOLITICS (FT)</option>
+            <option value="us_market">US MARKET (CNBC)</option>
+            <option value="sea_market">SEA MARKET</option>
+          </select>
+          <button class="btn btn-primary" id="btn-load-auto-feed" type="button">Refresh Wire</button>
+        </div>
+        <div class="clip-feed" id="auto-feed-list" style="margin-bottom:28px;"></div>
+
+        <div class="viewer-section-label">Manual RSS &amp; URL Clipper</div>
         <div class="evidence-controls" style="margin-bottom:12px;">
           <input id="rss-url" class="input" type="url" value="https://feeds.bbci.co.uk/news/world/rss.xml" placeholder="RSS Feed URL" style="flex:1;min-width:260px;" />
-          <button class="btn btn-primary" id="btn-fetch-rss" type="button">Fetch RSS</button>
+          <button class="btn" id="btn-fetch-rss" type="button">Fetch RSS</button>
         </div>
         <div class="evidence-controls">
           <input id="clip-title" class="input" type="text" placeholder="Manual headline / target" style="flex:1;min-width:200px;" />
@@ -314,7 +326,7 @@
         <button class="btn btn-sm" type="button" data-tpl="corp">Corporate</button>
         <button class="btn btn-sm" type="button" data-tpl="geo">Geopolitics</button>
         <button class="btn btn-sm" type="button" data-tpl="mkt">Marketing</button>
-        <button class="btn btn-sm btn-primary" type="button" id="btn-auto-brief">Auto-Draft Brief</button>
+        <button class="btn btn-sm btn-primary" type="button" id="btn-auto-brief">Generate Brief</button>
       </div>
       <form id="case-form">
         <input type="hidden" id="case-id" />
@@ -337,7 +349,7 @@
         <div class="form-group"><label class="form-label" for="case-title">Title / Target</label><input id="case-title" class="input" type="text" required /></div>
         <div class="form-group"><label class="form-label" for="case-tags">Tags (comma-separated)</label><input id="case-tags" class="input" type="text" /></div>
         <div class="form-group"><label class="form-label" for="case-summary">Executive Summary</label><input id="case-summary" class="input" type="text" /></div>
-        <div class="form-group"><label class="form-label" for="case-raw-notes">Raw Notes / Article Text (for Auto-Draft / Gemini AI)</label><textarea id="case-raw-notes" class="textarea" style="min-height:90px;" placeholder="Paste raw notes, bullets, or article text..."></textarea></div>
+        <div class="form-group"><label class="form-label" for="case-raw-notes">Raw Notes / Source Text</label><textarea id="case-raw-notes" class="textarea" style="min-height:90px;" placeholder="Paste raw notes, bullets, or article text..."></textarea></div>
         <div class="form-group"><label class="form-label" for="case-body">Intelligence Brief (Markdown)</label><textarea id="case-body" class="textarea"></textarea></div>
         <div class="modal-actions">
           <button class="btn" type="button" id="btn-cancel-modal">Cancel</button>
@@ -379,7 +391,7 @@
       mkt: `# MARKETING & GROWTH DOSSIER\n\n## 1. Positioning\n- \n\n## 2. Channel Breakdown\n- \n\n## 3. Takeaways\n- `
     };
 
-    let cases = [], logs = [], selectedId = null, activeTag = null, activeView = 'archive';
+    let cases = [], logs = [], wireItems = [], selectedId = null, activeTag = null, activeView = 'archive';
     let clearanceLevel = 1, graphInstance = null, mapInstance = null, mapMarkersLayer = null;
 
     const authScreen = document.getElementById('auth-screen');
@@ -404,7 +416,7 @@
       const btn = document.getElementById('btn-ai-key');
       if (!btn) return;
       const hasKey = !!localStorage.getItem(AI_KEY_STORAGE);
-      btn.textContent = hasKey ? 'AI: ON' : 'AI KEY';
+      btn.textContent = hasKey ? 'SYNTH: ON' : 'SYNTH KEY';
       btn.style.borderColor = hasKey ? '#10b981' : '';
       btn.style.color = hasKey ? '#6ee7b7' : '';
     }
@@ -412,19 +424,19 @@
 
     document.getElementById('btn-ai-key')?.addEventListener('click', () => {
       const current = localStorage.getItem(AI_KEY_STORAGE) || '';
-      const next = prompt('Gemini API Key (saved only in this browser localStorage; leave blank to clear):', current);
+      const next = prompt('Synthesis API Key (saved only in this browser localStorage; leave blank to clear):', current);
       if (next === null) return;
       if (next.trim()) {
         localStorage.setItem(AI_KEY_STORAGE, next.trim());
-        showToast('GEMINI API KEY SAVED');
+        showToast('SYNTHESIS KEY SAVED');
       } else {
         localStorage.removeItem(AI_KEY_STORAGE);
-        showToast('GEMINI API KEY CLEARED');
+        showToast('SYNTHESIS KEY CLEARED');
       }
       updateAiKeyBtn();
     });
 
-    async function callGeminiBrief(title, location, rawNotes) {
+    async function callBriefEngine(title, location, rawNotes) {
       const apiKey = localStorage.getItem(AI_KEY_STORAGE);
       if (!apiKey) return null;
 
@@ -466,16 +478,12 @@ ${rawNotes}
         });
 
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(data.error?.message || `HTTP ${res.status}`);
-        }
+        if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
         const text = (data.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
-        if (!text) throw new Error('Empty AI response');
+        if (!text) throw new Error('Empty response');
         return text;
       } catch (err) {
-        if (err.name === 'AbortError') {
-          throw new Error(`TIMEOUT (${AI_TIMEOUT_MS / 1000}s)`);
-        }
+        if (err.name === 'AbortError') throw new Error(`TIMEOUT (${AI_TIMEOUT_MS / 1000}s)`);
         throw err;
       } finally {
         clearTimeout(timeoutId);
@@ -524,7 +532,7 @@ ${rawNotes}
     async function enterApp(userId) {
       authScreen.style.display = 'none'; appScreen.style.display = 'flex';
       if (userId) await loadClearance(userId);
-      fetchCases(); fetchLogs();
+      fetchCases(); fetchLogs(); fetchWireFeed();
     }
 
     document.getElementById('login-form').addEventListener('submit', async (e) => {
@@ -541,7 +549,7 @@ ${rawNotes}
     });
 
     document.getElementById('btn-logout').addEventListener('click', async () => {
-      await sb.auth.signOut(); cases = []; logs = []; selectedId = null;
+      await sb.auth.signOut(); cases = []; logs = []; wireItems = []; selectedId = null;
       authScreen.style.display = 'flex'; appScreen.style.display = 'none';
     });
 
@@ -557,6 +565,78 @@ ${rawNotes}
       const { data } = await sb.from('case_logs').select('*').order('created_at', { ascending: false }).limit(80);
       logs = data || []; renderAudit();
     }
+
+    async function fetchWireFeed() {
+      const { data, error } = await sb
+        .from('kio_news_feed')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(60);
+      if (error) {
+        showToast(`WIRE ERROR: ${error.message}`);
+        return;
+      }
+      wireItems = data || [];
+      renderWireFeed();
+    }
+
+    function renderWireFeed() {
+      const el = document.getElementById('auto-feed-list');
+      if (!el) return;
+      const cat = document.getElementById('feed-category-filter')?.value || 'ALL';
+      const filtered = cat === 'ALL' ? wireItems : wireItems.filter(i => i.category === cat);
+
+      if (!filtered.length) {
+        el.innerHTML = '<div style="color:var(--text-dim);font-family:var(--font-mono);font-size:11px;padding:12px;">No wire entries cached.</div>';
+        return;
+      }
+
+      el.innerHTML = filtered.map(it => {
+        const cleanSummary = (it.summary || '').replace(/<[^>]*>/g, '').trim();
+        return `
+        <div class="clip-card">
+          <div style="flex:1;min-width:240px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <span class="meta-chip" style="color:var(--accent-soft);border-color:rgba(133,125,242,0.4);">${escapeHtml(it.source)}</span>
+              <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">${it.created_at ? new Date(it.created_at).toLocaleString('en-US') : ''}</span>
+            </div>
+            <div style="font-size:13px;font-weight:600;margin-bottom:4px;">
+              <a href="${escapeHtml(it.url)}" target="_blank" rel="noopener" style="color:var(--text-main);text-decoration:none;">${escapeHtml(it.title)}</a>
+            </div>
+            ${cleanSummary ? `<div style="font-size:11px;color:var(--text-muted);line-height:1.4;">${escapeHtml(cleanSummary.slice(0, 180))}</div>` : ''}
+          </div>
+          <button class="btn btn-sm btn-primary" data-wire-id="${escapeHtml(it.id)}">Open Case</button>
+        </div>
+      `;
+      }).join('');
+
+      el.querySelectorAll('[data-wire-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = wireItems.find(x => String(x.id) === btn.dataset.wireId);
+          if (!item) return;
+          const cleanSummary = (item.summary || '').replace(/<[^>]*>/g, '').trim();
+          const regionLabel = item.category === 'sea_market' ? 'Southeast Asia' : (item.category === 'us_market' ? 'USA' : 'Global');
+          const tagLabel = item.category === 'sea_market' ? 'SEA' : (item.category === 'us_market' ? 'US-MKT' : 'GEO');
+          openModal({
+            case_code: `SRC-${String(cases.length + 1).padStart(3, '0')}`,
+            status: 'ACTIVE',
+            reliability: 'B',
+            source_type: 'OSINT',
+            location: regionLabel,
+            title: item.title,
+            tags: ['WIRE', tagLabel],
+            summary: cleanSummary.slice(0, 140),
+            body: `# ${item.title}\n\n- **Source:** ${item.source}\n- **Link:** ${item.url}\n- **Region:** ${regionLabel}\n\n## Notes\n${cleanSummary || 'Pending review.'}\n\n## Assessment\n> `
+          });
+        });
+      });
+    }
+
+    document.getElementById('btn-load-auto-feed')?.addEventListener('click', () => {
+      fetchWireFeed();
+      showToast('WIRE REFRESHED');
+    });
+    document.getElementById('feed-category-filter')?.addEventListener('change', renderWireFeed);
 
     function getFilteredCases() {
       const q = searchInput.value.trim().toLowerCase(), st = statusFilter.value, sort = sortSelect.value;
@@ -777,7 +857,7 @@ ${rawNotes}
             <div style="font-size:13px;font-weight:600;">${escapeHtml(it.title)}</div>
             <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);">${escapeHtml(it.link || '')}</div>
           </div>
-          <button class="btn btn-sm btn-primary" data-clip-title="${escapeHtml(it.title)}" data-clip-link="${escapeHtml(it.link || '')}">Create Draft Case</button>
+          <button class="btn btn-sm btn-primary" data-clip-title="${escapeHtml(it.title)}" data-clip-link="${escapeHtml(it.link || '')}">Open Case</button>
         </div>
       `).join('');
       document.querySelectorAll('[data-clip-title]').forEach(btn => btn.addEventListener('click', () => {
@@ -786,7 +866,7 @@ ${rawNotes}
           status: 'ACTIVE', reliability: 'C', source_type: 'OSINT',
           title: btn.dataset.clipTitle, tags: ['RSS', 'CLIP'],
           summary: `Clipped from ${btn.dataset.clipLink}`,
-          body: `# CLIPPED INTELLIGENCE\n\n- Source: ${btn.dataset.clipLink}\n- Headline: ${btn.dataset.clipTitle}\n\n## Assessment\n> Pending verification.`
+          body: `# ${btn.dataset.clipTitle}\n\n- **Source:** ${btn.dataset.clipLink}\n\n## Assessment\n> Pending verification.`
         });
       }));
     }
@@ -818,37 +898,37 @@ ${rawNotes}
       const loc = document.getElementById('case-location').value.trim() || 'Unspecified';
       const btn = document.getElementById('btn-auto-brief');
 
-      if (!raw) return showToast('PASTE RAW NOTES OR ARTICLE FIRST');
+      if (!raw) return showToast('PASTE RAW NOTES FIRST');
 
       const hasKey = !!localStorage.getItem(AI_KEY_STORAGE);
       if (hasKey) {
         btn.disabled = true;
-        btn.textContent = 'ANALYZING...';
+        btn.textContent = 'SYNTHESIZING...';
         try {
-          const aiMarkdown = await callGeminiBrief(title, loc, raw);
-          if (aiMarkdown) {
-            document.getElementById('case-body').value = aiMarkdown;
+          const synthMarkdown = await callBriefEngine(title, loc, raw);
+          if (synthMarkdown) {
+            document.getElementById('case-body').value = synthMarkdown;
             if (!document.getElementById('case-summary').value.trim()) {
-              const firstLine = aiMarkdown.split('\n').find(l => l.trim() && !l.startsWith('#')) || raw.slice(0, 120);
+              const firstLine = synthMarkdown.split('\n').find(l => l.trim() && !l.startsWith('#')) || raw.slice(0, 120);
               document.getElementById('case-summary').value = firstLine.replace(/^[-*>\s]+/, '').slice(0, 140);
             }
-            showToast('AI BRIEF GENERATED (GEMINI)');
+            showToast('BRIEF GENERATED');
             return;
           }
         } catch (err) {
-          showToast(`AI ERROR: ${err.message}`);
+          showToast(`ERROR: ${err.message}`);
           return;
         } finally {
           btn.disabled = false;
-          btn.textContent = 'Auto-Draft Brief';
+          btn.textContent = 'Generate Brief';
         }
       }
 
       const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
       const bullets = lines.map(l => `- ${l.replace(/^[-*]\s*/, '')}`).join('\n');
-      document.getElementById('case-body').value = `# AUTO-DRAFT BRIEF // ${title}\n\n- Location: ${loc}\n\n## 1. Observed Facts\n${bullets}\n\n## 2. Analytical Hypotheses\n> Cross-check primary filings and timestamps.\n\n## 3. Next Verification Steps\n- Confirm source provenance\n- Archive supporting screenshots`;
+      document.getElementById('case-body').value = `# ${title}\n\n- **Location:** ${loc}\n\n## 1. Observed Facts\n${bullets}\n\n## 2. Assessment\n> Cross-check primary filings and timestamps.\n\n## 3. Next Steps\n- Confirm source provenance\n- Archive supporting screenshots`;
       if (!document.getElementById('case-summary').value.trim()) document.getElementById('case-summary').value = lines[0].slice(0, 140);
-      showToast('DRAFTED LOCALLY (SET AI KEY FOR GEMINI)');
+      showToast('DRAFT READY');
     });
 
     function renderAll() {
@@ -866,6 +946,7 @@ ${rawNotes}
       });
       if (view === 'graph') renderGraph();
       if (view === 'map') renderMap();
+      if (view === 'clipper') fetchWireFeed();
     }
     document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
 
@@ -907,8 +988,8 @@ ${rawNotes}
       const q = cmdInput.value.trim().toLowerCase();
       const actions = [
         { label: 'New Case File', kbd: 'N', run: () => openModal() },
-        { label: 'Set Gemini AI Key', kbd: 'AI', run: () => document.getElementById('btn-ai-key').click() },
-        { label: 'Switch to Clipper / RSS', kbd: 'R', run: () => switchView('clipper') },
+        { label: 'Set Synthesis Key', kbd: 'KEY', run: () => document.getElementById('btn-ai-key').click() },
+        { label: 'Switch to Wire / RSS', kbd: 'W', run: () => switchView('clipper') },
         { label: 'Switch to Graph', kbd: 'G', run: () => switchView('graph') },
         { label: 'Switch to Map', kbd: 'M', run: () => switchView('map') },
         { label: 'Switch to Audit Log', kbd: 'A', run: () => switchView('audit') },
@@ -930,7 +1011,7 @@ ${rawNotes}
     document.getElementById('btn-close-modal').addEventListener('click', closeModal);
     document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
     document.getElementById('btn-clear-tag').addEventListener('click', () => setTagFilter(null));
-    document.getElementById('btn-refresh').addEventListener('click', () => { fetchCases(); fetchLogs(); showToast('SYNCED'); });
+    document.getElementById('btn-refresh').addEventListener('click', () => { fetchCases(); fetchLogs(); fetchWireFeed(); showToast('SYNCED'); });
     [searchInput, statusFilter, sortSelect].forEach(el => el.addEventListener('input', renderArchive));
 
     caseForm.addEventListener('submit', async (e) => {
