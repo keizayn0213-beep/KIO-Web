@@ -9,9 +9,9 @@ supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 FEEDS = [
     {
-        "source": "FT Geopolitics",
+        "source": "BBC World",
         "category": "geopolitics",
-        "url": "https://www.ft.com/geopolitics?format=rss",
+        "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
     },
     {
         "source": "CNBC Business",
@@ -19,10 +19,9 @@ FEEDS = [
         "url": "https://www.cnbc.com/id/10001147/device/rss/rss.html",
     },
     {
-        "source": "Southeast Asia Market",
+        "source": "CNA Asia",
         "category": "sea_market",
-        # Google News RSS経由で過去24時間の東南アジア×ビジネスを安定取得
-        "url": "https://news.google.com/rss/search?q=Southeast+Asia+business+when:1d&hl=en-US&gl=US&ceid=US:en",
+        "url": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6511",
     },
 ]
 
