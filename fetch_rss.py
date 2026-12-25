@@ -12,7 +12,7 @@ GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
 
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
-# 完全無料・ペイウォールなしの3ソース
+# 完全無料・ペイウォールなしの3ソースのみ
 FEEDS = [
     {
         "source": "BBC World",
@@ -30,6 +30,21 @@ FEEDS = [
         "url": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6511",
     },
 ]
+
+# 有料ペイウォール系ドメインは念のため除外
+PAYWALL_DOMAINS = (
+    "ft.com",
+    "asia.nikkei.com",
+    "nikkei.com",
+    "wsj.com",
+    "economist.com",
+    "bloomberg.com",
+    "nytimes.com",
+)
+
+def is_paywalled(url: str) -> bool:
+    u = (url or "").lower()
+    return any(d in u for d in PAYWALL_DOMAINS)
 
 def call_gemini(prompt: str) -> str:
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}"
@@ -56,7 +71,7 @@ def run():
         parsed = feedparser.parse(feed["url"])
         for entry in parsed.entries[:8]:
             link = entry.get("link", "")
-            if not link:
+            if not link or is_paywalled(link):
                 continue
             raw_items.append({
                 "source": feed["source"],
@@ -86,7 +101,7 @@ def run():
 あなたはビジネス・地政学リサーチのアナリストです。
 以下のニュース一覧から「世界的な地政学的リスク」および「東南アジア・アメリカ市場でのビジネス意思決定」に本当に重要なものだけを最大4件まで厳選してください。
 
-出力は以下のJSON配列形式のみとしてください。AIっぽい前置き・誇張表現は使わず、実務的なトーンで書いてください。
+出力は以下のJSON配列形式のみとしてください。大げさな表現やAIっぽい前置きは使わず、実務的なトーンで書いてください。
 題名(title)は必ず「英語の簡潔なヘッドライン / 日本語の短い要点」のように英語と日本語を混ぜてください。
 
 [
@@ -113,6 +128,9 @@ def run():
     today_str = datetime.now(timezone.utc).strftime("%m%d")
     inserted = 0
     for idx, item in enumerate(selected, start=1):
+        src_url = item.get("source_url", "")
+        if is_paywalled(src_url):
+            continue
         case_row = {
             "case_code": f"BRF-{today_str}-{idx:02d}",
             "status": "ACTIVE",
@@ -123,7 +141,7 @@ def run():
             "tags": item.get("tags", ["WIRE"]),
             "summary": item.get("summary", ""),
             "body": item.get("body", ""),
-            "evidence_urls": [item.get("source_url", "")] if item.get("source_url") else [],
+            "evidence_urls": [src_url] if src_url else [],
             "updated_at": datetime.now(timezone.utc).isoformat(),
         }
         supabase.table("cases").insert(case_row).execute()
