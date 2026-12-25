@@ -363,7 +363,8 @@
     const DRAFT_KEY = 'kio_case_draft_v1';
     const BUCKET = 'evidence';
     const AI_KEY_STORAGE = 'kio_gemini_api_key_v1';
-    const AI_MODEL = 'gemini-3.8-flash';
+    const AI_MODEL = 'gemini-2.5-flash';
+    const AI_TIMEOUT_MS = 15000;
 
     const CITY_COORDS = {
       tokyo: [35.6762, 139.6503], kawasaki: [35.5308, 139.7029], osaka: [34.6937, 135.5023],
@@ -395,7 +396,7 @@
     const caseForm = document.getElementById('case-form');
     const toastEl = document.getElementById('toast');
 
-    function showToast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); setTimeout(() => toastEl.classList.remove('show'), 2600); }
+    function showToast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); setTimeout(() => toastEl.classList.remove('show'), 3200); }
     function escapeHtml(str = '') { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
     function canAccessClassified() { return clearanceLevel >= 4; }
 
@@ -450,20 +451,35 @@ ${rawNotes}
 - **Key Point:** (1 short sentence)
 - **Implication:** (1 short sentence)`;
 
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${AI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: promptText }] }]
-        })
-      });
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
 
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error?.message || `HTTP ${res.status}`);
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${AI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptText }] }],
+            generationConfig: { temperature: 0.2, maxOutputTokens: 320 }
+          })
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error?.message || `HTTP ${res.status}`);
+        }
+        const text = (data.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+        if (!text) throw new Error('Empty AI response');
+        return text;
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          throw new Error(`TIMEOUT (${AI_TIMEOUT_MS / 1000}s)`);
+        }
+        throw err;
+      } finally {
+        clearTimeout(timeoutId);
       }
-      const data = await res.json();
-      return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
     }
 
     function renderMarkdown(raw = '') {
@@ -821,6 +837,7 @@ ${rawNotes}
           }
         } catch (err) {
           showToast(`AI ERROR: ${err.message}`);
+          return;
         } finally {
           btn.disabled = false;
           btn.textContent = 'Auto-Draft Brief';
