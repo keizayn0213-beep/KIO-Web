@@ -1,0 +1,20 @@
+name: KIO RSS Sync
+
+on:
+  schedule:
+    - cron: '0 22 * * *' # 毎日 日本時間 朝7:00 (UTC 22:00)
+  workflow_dispatch:     # 手動テスト実行ボタンを有効化
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install feedparser supabase
+      - env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python fetch_rss.py
