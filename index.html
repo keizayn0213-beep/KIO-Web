@@ -209,6 +209,8 @@
         <div class="status-pill" id="clearance-pill">CLR: LV.01</div>
         <button id="btn-cmd" class="btn btn-sm" type="button">Ctrl+K</button>
         <button id="btn-ai-key" class="btn btn-sm" type="button">SYNTH KEY</button>
+        <button id="btn-nova-url" class="btn btn-sm" type="button">NOVA URL</button>
+        <button id="btn-nova-pack" class="btn btn-sm" type="button">NOVA PACK</button>
         <div class="status-pill"><span class="status-dot"></span><span>LINK ONLINE</span></div>
         <div class="clocks">
           <span>UTC <b id="clock-utc">--:--:--</b></span>
@@ -382,6 +384,7 @@
     const DRAFT_KEY = 'kio_case_draft_v1';
     const BUCKET = 'evidence';
     const AI_KEY_STORAGE = 'kio_gemini_api_key_v1';
+    const NOVA_URL_STORAGE = 'kio_nova_url_v1';
     const AI_MODEL = 'gemini-3.5-flash-lite';
     const AI_TIMEOUT_MS = 20000;
 
@@ -422,6 +425,31 @@
     function canAccessClassified() { return clearanceLevel >= 4; }
     function isPaywalled(url = '') { return PAYWALL_DOMAINS.some(d => String(url).toLowerCase().includes(d)); }
 
+    function buildNovaBatchPack(mode = 'pinned') {
+      const target = mode === 'pinned'
+        ? cases.filter(c => c.is_pinned)
+        : cases.filter(c => (Date.now() - new Date(c.created_at || 0).getTime()) < 7 * 86400000);
+
+      const list = (target.length ? target : cases.slice(0, 5)).slice(0, 8);
+      const blocks = list.map(c => [
+        `### ${c.case_code} | ${c.title}`,
+        `- Status: ${c.status} | Region: ${c.location || 'Global'} | Tags: ${(c.tags || []).join(', ')}`,
+        `- Summary: ${c.summary || ''}`,
+        (c.evidence_urls || []).length ? `- Sources: ${(c.evidence_urls || []).join(', ')}` : '',
+        (c.body || '').slice(0, 900)
+      ].filter(Boolean).join('\n'));
+
+      return [
+        `[KIO BATCH -> NOVA (${mode.toUpperCase()})]`,
+        `Count: ${list.length} | Generated: ${new Date().toISOString()}`,
+        '',
+        blocks.join('\n\n---\n\n'),
+        '',
+        '--- Request ---',
+        '上記ケース群を横断して、(1) 共通リスク・テーマ (2) 優先度の高いアクション (3) 追加で確認すべき論点を整理して。'
+      ].join('\n');
+    }
+
     function updateAiKeyBtn() {
       const btn = document.getElementById('btn-ai-key');
       if (!btn) return;
@@ -444,6 +472,27 @@
         showToast('SYNTHESIS KEY CLEARED');
       }
       updateAiKeyBtn();
+    });
+
+    document.getElementById('btn-nova-url')?.addEventListener('click', () => {
+      const cur = localStorage.getItem(NOVA_URL_STORAGE) || '';
+      const next = prompt('Nova URL (leave blank to clear):', cur);
+      if (next === null) return;
+      if (next.trim()) {
+        localStorage.setItem(NOVA_URL_STORAGE, next.trim());
+        showToast('NOVA URL SAVED');
+      } else {
+        localStorage.removeItem(NOVA_URL_STORAGE);
+        showToast('NOVA URL CLEARED');
+      }
+    });
+
+    document.getElementById('btn-nova-pack')?.addEventListener('click', async () => {
+      const pack = buildNovaBatchPack('pinned');
+      await navigator.clipboard.writeText(pack);
+      const novaUrl = localStorage.getItem(NOVA_URL_STORAGE);
+      if (novaUrl) window.open(novaUrl, '_blank', 'noopener');
+      showToast('NOVA PACK COPIED');
     });
 
     async function callBriefEngine(title, location, rawNotes) {
@@ -903,6 +952,8 @@ URL: ${targetUrl}
           `\n--- Request ---\n上記を踏まえて、ビジネス上の次のアクション候補と確認すべき論点を3点に整理して。`
         ].filter(Boolean).join('\n');
         navigator.clipboard.writeText(novaPrompt);
+        const novaUrl = localStorage.getItem(NOVA_URL_STORAGE);
+        if (novaUrl) window.open(novaUrl, '_blank', 'noopener');
         showToast('COPIED FOR NOVA');
       });
       document.getElementById('btn-md').addEventListener('click', () => downloadFile(`${current.case_code}.md`, `# ${current.case_code} — ${current.title}\n\n${current.body || ''}`, 'text/markdown'));
@@ -1116,6 +1167,8 @@ URL: ${targetUrl}
       const actions = [
         { label: 'New Case File', kbd: 'N', run: () => openModal() },
         { label: 'Toggle Today Filter', kbd: 'T', run: () => document.getElementById('btn-today').click() },
+        { label: 'Copy Nova Batch Pack', kbd: 'NP', run: () => document.getElementById('btn-nova-pack').click() },
+        { label: 'Set Nova URL', kbd: 'URL', run: () => document.getElementById('btn-nova-url').click() },
         { label: 'Set Synthesis Key', kbd: 'KEY', run: () => document.getElementById('btn-ai-key').click() },
         { label: 'Switch to Wire / RSS', kbd: 'W', run: () => switchView('clipper') },
         { label: 'Switch to Graph', kbd: 'G', run: () => switchView('graph') },
