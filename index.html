@@ -360,7 +360,13 @@
       .form-row-3 { grid-template-columns: 1fr; }
       .case-list { max-height: 360px; }
     }
-  </style>
+  
+    *{scrollbar-width:thin;scrollbar-color:rgba(129,140,248,.45) transparent;}
+    ::-webkit-scrollbar{width:6px;height:6px;}
+    ::-webkit-scrollbar-track{background:transparent;}
+    ::-webkit-scrollbar-thumb{background:rgba(129,140,248,.4);border-radius:99px;}
+    ::-webkit-scrollbar-thumb:hover{background:rgba(165,180,252,.7);}
+</style>
 </head>
 <body>
 
