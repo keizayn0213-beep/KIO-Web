@@ -601,7 +601,7 @@
   <script>
     const SUPABASE_URL = 'https://dxclhbuphbmhuceuxrtm.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_g2iSoiify8WyGnrEzPx_SA_t0vcw1tc';
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth:{storageKey:'kio-auth'}});
     const DRAFT_KEY = 'kio_case_draft_v1';
     const BUCKET = 'evidence';
     const AI_KEY_STORAGE = 'kio_gemini_api_key_v1';
