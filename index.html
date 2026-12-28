@@ -1444,7 +1444,7 @@ URL: ${targetUrl}
 window.__kioReveal=function(user,done){
  const email=((user&&user.email)||'').toLowerCase();const meta=(user&&user.user_metadata)||{};
  document.getElementById('reveal-name').textContent=email==='keizayn0213@gmail.com'?'KEITARO SUGIMURA':(meta.display_name||meta.full_name||email.split('@')[0]).toUpperCase();
- if(meta.avatar_url)document.getElementById('reveal-holo').src=meta.avatar_url;
+ const rh=document.getElementById('reveal-holo');if(email==='keizayn0213@gmail.com'){rh.style.display='';}else if(meta.avatar_url){rh.src=meta.avatar_url;rh.style.display='';}else{rh.style.display='none';}
  const rv=document.getElementById('profile-reveal');rv.style.display='flex';rv.style.opacity='1';
  setTimeout(()=>{rv.style.opacity='0';setTimeout(()=>{rv.style.display='none';done&&done();},700);},2100);
 };
