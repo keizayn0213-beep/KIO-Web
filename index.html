@@ -405,7 +405,7 @@
         </div>
       </div>
       <div class="topbar-right">
-        <div class="status-pill" id="clearance-pill">Tier 1</div>
+        <div class="status-pill" id="clearance-pill">Tier 1</div><button id="btn-current-user" class="btn btn-sm" type="button" title="Current operator">Operator: —</button>
         <button id="btn-cmd" class="btn btn-sm" type="button">Quick jump</button>
         <button id="btn-ai-key" class="btn btn-sm" type="button">API key</button>
         <button id="btn-nova-url" class="btn btn-sm" type="button">Nova link</button>
@@ -1448,6 +1448,27 @@ window.__kioReveal=function(user,done){
  const rv=document.getElementById('profile-reveal');rv.style.display='flex';rv.style.opacity='1';
  setTimeout(()=>{rv.style.opacity='0';setTimeout(()=>{rv.style.display='none';done&&done();},700);},2100);
 };
+</script>
+
+<script>
+(function(){
+ async function refreshUser(){
+   try{
+     const el=document.getElementById('btn-current-user');if(!el)return;
+     // reuse existing supabase client if exposed, else create read-only with same storage key
+     const client=window.sb||window.supabase.createClient('https://dxclhbuphbmhuceuxrtm.supabase.co','sb_publishable_g2iSoiify8WyGnrEzPx_SA_t0vcw1tc',{auth:{storageKey:'kio-auth'}});
+     const {data}=await client.auth.getSession();
+     const user=data&&data.session&&data.session.user;
+     if(!user){el.textContent='Operator: —';el.onclick=null;return;}
+     const email=(user.email||'').toLowerCase();const meta=user.user_metadata||{};
+     const name=email==='keizayn0213@gmail.com'?'KEITARO SUGIMURA':(meta.display_name||meta.full_name||email.split('@')[0]).toUpperCase();
+     el.textContent='Operator: '+name;
+     el.onclick=()=>{const tier=document.getElementById('clearance-pill').textContent;alert(name+'\n'+user.email+'\nClearance: '+tier);};
+   }catch(e){}
+ }
+ setInterval(refreshUser,4000);refreshUser();
+ document.addEventListener('click',()=>setTimeout(refreshUser,800));
+})();
 </script>
 </body>
 </html>
