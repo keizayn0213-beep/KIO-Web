@@ -367,6 +367,15 @@
     ::-webkit-scrollbar-thumb{background:rgba(148,163,184,.45);border-radius:99px;}
     ::-webkit-scrollbar-thumb:hover{background:rgba(148,163,184,.75);}
 </style>
+
+<style>
+.topbar-right{flex-wrap:nowrap!important;gap:6px!important;overflow-x:auto;scrollbar-width:none}
+.topbar-right::-webkit-scrollbar{display:none}
+.topbar-right .btn,.topbar-right .status-pill{white-space:nowrap!important;padding:5px 10px!important;font-size:12px!important;flex:0 0 auto}
+.topbar-right .clocks{white-space:nowrap;font-size:12px;flex:0 0 auto}
+#btn-current-user{max-width:220px;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1100px){.topbar-right .clocks{display:none!important}}
+</style>
 </head>
 <body>
 
