@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#05060b" />
-  <title>KIO Archive</title>
+  <title>KIO</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%2305060b'/%3E%3Cpath d='M22 14H36V40L22 52V14Z' fill='%235344d6'/%3E%3Cpath d='M22 60L62 14H80L38 62V86H22V60Z' fill='%237c6cf6'/%3E%3Cpath d='M51 54L64 42L82 86H64L51 54Z' fill='%23b2a7ff'/%3E%3C/svg%3E" />
   <link rel="manifest" href="./manifest.json" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -215,6 +215,13 @@
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand-name { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; color: var(--text-main); display: block; }
     .brand-sub { font-size: 11px; color: var(--text-dim); display: block; }
+    .brand-name{background:linear-gradient(100deg,#eef2ff 30%,#a5b4fc 48%,#eef2ff 62%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:kioShine 6s ease-in-out infinite;letter-spacing:.28em;}
+    .auth-title{background:linear-gradient(100deg,#eef2ff 30%,#a5b4fc 48%,#eef2ff 62%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:kioShine 6s ease-in-out infinite;letter-spacing:.3em;}
+    @keyframes kioShine{0%,100%{background-position:110% 0;}50%{background-position:-10% 0;}}
+    .kio-logo{animation:kioPulse 3.2s ease-in-out infinite;}
+    @keyframes kioPulse{0%,100%{filter:drop-shadow(0 0 2px rgba(124,108,246,.5));}50%{filter:drop-shadow(0 0 8px rgba(178,167,255,.95));}}
+    .brand-sub{letter-spacing:.22em;}
+
     .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .status-pill {
       display: inline-flex; align-items: center; gap: 6px;
@@ -366,7 +373,7 @@
           <path d="M51 54L64 42L82 86H64L51 54Z" fill="#b2a7ff"/>
         </svg>
         <div class="auth-badge">Private Workspace</div>
-        <div class="auth-title">KIO Archive</div>
+        <div class="auth-title">KIO</div>
         <div class="auth-subtitle">Sign in to open your research notes</div>
       </div>
       <form id="login-form">
@@ -387,8 +394,8 @@
           <path d="M51 54L64 42L82 86H64L51 54Z" fill="#b2a7ff"/>
         </svg>
         <div>
-          <span class="brand-name">KIO Archive</span>
-          <span class="brand-sub">Research &amp; Case Notes</span>
+          <span class="brand-name">KIO</span>
+          <span class="brand-sub">INTELLIGENCE OFFICE</span>
         </div>
       </div>
       <div class="topbar-right">
