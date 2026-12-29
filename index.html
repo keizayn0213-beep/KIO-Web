@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin />
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet" />
+  <link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@500,700,800&display=swap" rel="stylesheet" />
   <meta name="theme-color" content="#05060b" />
   <title>KIO</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%2305060b'/%3E%3Cpath d='M22 14H36V40L22 52V14Z' fill='%235344d6'/%3E%3Cpath d='M22 60L62 14H80L38 62V86H22V60Z' fill='%237c6cf6'/%3E%3Cpath d='M51 54L64 42L82 86H64L51 54Z' fill='%23b2a7ff'/%3E%3C/svg%3E" />
@@ -420,7 +424,45 @@ body{font-size:var(--fs-body);line-height:1.5}
 .clocks,.status-pill{font-variant-numeric:tabular-nums}
 .brand-sub{font-size:var(--fs-label)}
 </style>
-<style>/*hide-utc*/ .clocks span:last-child{display:none!important}</style><style>/* responsive-2026-12-29: phone/tablet layout only, no function changes */
+<style>/*hide-utc*/ .clocks span:last-child{display:none!important}</style><style>/* elegant-refresh-2026-12-29: Fontshare type (Satoshi UI / Cabinet Grotesk display), 60fps-style micro-motion, CTA tiers. CSS only; functions/auth/data untouched. */
+:root{
+--font-sans:"Satoshi","Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",-apple-system,BlinkMacSystemFont,sans-serif;
+--font-display:"Cabinet Grotesk","Satoshi","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+--ease-out:cubic-bezier(.22,1,.36,1);--ease-soft:cubic-bezier(.32,.72,0,1);
+--accent-grad:linear-gradient(135deg,#818cf8 0%,#6366f1 55%,#4f46e5 100%);
+--cta-shadow:0 8px 24px -8px rgba(99,102,241,.65),inset 0 1px 0 rgba(255,255,255,.35);
+}
+body{font-family:var(--font-sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{background:rgba(99,102,241,.45);color:#fff}
+button,a,input,textarea,select{transition:background-color .22s var(--ease-soft),border-color .22s var(--ease-soft),color .22s var(--ease-soft),box-shadow .28s var(--ease-soft),transform .18s var(--ease-out),opacity .22s var(--ease-soft)}
+button{cursor:pointer}
+button:active{transform:scale(.975)}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid rgba(165,180,252,.8);outline-offset:2px}
+@keyframes refreshFadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes refreshModalIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+<style>/* elegant-refresh-2026-12-29 KIO: CTA tiers + polish */
+.brand-name,.viewer-title,.modal-title,.auth-title,.stat-val{font-family:var(--font-display)}
+.brand-name{font-weight:800}
+.viewer-title{font-weight:700;letter-spacing:-.01em}
+.stat-card,.case-card,.viewer,.panel-view,.auth-card{background-image:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0) 40%)}
+.case-card{transition:transform .22s var(--ease-out),border-color .25s var(--ease-soft),box-shadow .3s var(--ease-soft)}
+.case-card:hover{transform:translateY(-2px);border-color:rgba(165,180,252,.32);box-shadow:0 20px 44px -16px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.16)}
+.btn{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.11);color:rgba(226,232,255,.86);font-weight:500}
+.btn:hover{background:rgba(124,108,246,.16);border-color:rgba(182,171,255,.4);color:#fff;transform:translateY(-1px)}
+.btn-primary{background:var(--accent-grad);border:1px solid rgba(199,210,254,.5);color:#fff;font-weight:700;letter-spacing:.02em;box-shadow:var(--cta-shadow)}
+.btn-primary:hover{background:var(--accent-grad);filter:brightness(1.10);box-shadow:0 12px 30px -8px rgba(99,102,241,.8),inset 0 1px 0 rgba(255,255,255,.4)}
+.btn-sm.active-tab{background:rgba(99,102,241,.30);border-color:rgba(165,180,252,.55);color:#fff}
+.btn-danger{background:rgba(251,113,133,.12);border-color:rgba(251,113,133,.4);color:#fda4af;box-shadow:none}
+.btn-danger:hover{background:rgba(251,113,133,.22);border-color:rgba(251,113,133,.6);color:#fff}
+.modal{animation:refreshModalIn .32s var(--ease-out)}
+.modal-backdrop{animation:refreshFadeUp .25s var(--ease-soft)}
+.auth-card{animation:refreshFadeUp .5s var(--ease-out)}
+.tag,.meta-chip,.status-badge{font-weight:500}
+svg{flex:none}
+</style>
+<style>/* responsive-2026-12-29: phone/tablet layout only, no function changes */
 @media (max-width:1024px){
   .container{padding:18px 16px 36px}
   .viewer,.panel-view{padding:24px}
