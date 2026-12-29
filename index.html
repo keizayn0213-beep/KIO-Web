@@ -5,19 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
   <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin />
-  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet" />
-  <link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@500,700,800&display=swap" rel="stylesheet" />
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@500,700,800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <meta name="theme-color" content="#05060b" />
   <title>KIO</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%2305060b'/%3E%3Cpath d='M22 14H36V40L22 52V14Z' fill='%235344d6'/%3E%3Cpath d='M22 60L62 14H80L38 62V86H22V60Z' fill='%237c6cf6'/%3E%3Cpath d='M51 54L64 42L82 86H64L51 54Z' fill='%23b2a7ff'/%3E%3C/svg%3E" />
   <link rel="manifest" href="./manifest.json" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+  <link rel="stylesheet" media="print" onload="this.media='all'" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="preconnect" href="https://unpkg.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <style>
     :root {
       --bg-base: #05060b;
@@ -1294,8 +1294,18 @@ URL: ${targetUrl}
       document.querySelectorAll('.timeline-item').forEach(el => el.addEventListener('click', () => { selectedId = el.dataset.id; switchView('archive'); renderArchive(); }));
     }
 
+    const __libCache = {};
+    function loadLib(src, cb) {
+      if (__libCache[src]) { __libCache[src].push(cb); return; }
+      __libCache[src] = [cb];
+      const s = document.createElement('script'); s.src = src; s.async = true;
+      s.onload = () => { const cbs = __libCache[src]; __libCache[src] = null; cbs.forEach(f => f()); };
+      document.head.appendChild(s);
+    }
+
     function renderGraph() {
-      const container = document.getElementById('graph-network'); if (!container || typeof vis === 'undefined') return;
+      const container = document.getElementById('graph-network'); if (!container) return;
+      if (typeof vis === 'undefined') { loadLib('https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js', renderGraph); return; }
       const nodes = [], edges = [], tagSet = new Set();
       cases.forEach(c => {
         const color = c.status === 'CLASSIFIED' ? '#ff9592' : c.status === 'DECLASSIFIED' ? '#3ad389' : '#7c6cf6';
@@ -1317,7 +1327,8 @@ URL: ${targetUrl}
     }
 
     function renderMap() {
-      const container = document.getElementById('leaflet-map'); if (!container || typeof L === 'undefined') return;
+      const container = document.getElementById('leaflet-map'); if (!container) return;
+      if (typeof L === 'undefined') { loadLib('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', renderMap); return; }
       if (!mapInstance) {
         mapInstance = L.map(container, { zoomControl: true, attributionControl: false }).setView([35.6762, 139.6503], 3);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(mapInstance);
@@ -1613,15 +1624,19 @@ window.__kioReveal=function(user,done){
 
 <!-- motion-libs-2026-12-29: Anime.js 3.2.2 + Ola 1.2.2 (Kei's list). Progressive enhancement only:
      if CDN fails or reduced-motion is set, site behaves exactly as before. -->
-<script defer src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/ola@1.2.2/ola.min.js"></script>
+<script async src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
+<script async src="https://cdn.jsdelivr.net/npm/ola@1.2.2/ola.min.js"></script>
 <script>
 (function(){
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduced) return;
   function ready(fn){
-    if (document.readyState === 'complete') fn();
-    else window.addEventListener('load', fn, {once:true});
+    // Never wait for window load (fonts/globe/images); poll briefly for async libs.
+    var tries = 0;
+    (function check(){
+      if (window.anime || window.Ola || tries++ > 25) fn();
+      else setTimeout(check, 100);
+    })();
   }
   // Smooth numeric transitions via Ola (fallback: Anime.js tween). Observes text
   // changes made by existing update code; never fights it (guard flag while writing).
