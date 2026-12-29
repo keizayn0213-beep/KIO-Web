@@ -741,7 +741,7 @@ svg{flex:none}
   <script>
     const SUPABASE_URL = 'https://dxclhbuphbmhuceuxrtm.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_g2iSoiify8WyGnrEzPx_SA_t0vcw1tc';
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth:{storageKey:'kio-auth'}});
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth:{storageKey:'kio-auth'}}); window.sb = sb;
     const DRAFT_KEY = 'kio_case_draft_v1';
     const BUCKET = 'evidence';
     const AI_KEY_STORAGE = 'kio_gemini_api_key_v1';
@@ -997,13 +997,32 @@ ${rawNotes}
       authScreen.style.display = 'flex'; appScreen.style.display = 'none';
     });
 
+    let fetchCasesTries = 0;
     async function fetchCases() {
-      const { data, error } = await sb.from('cases').select('*').order('created_at', { ascending: false });
-      if (error) { showToast(`Sync failed: ${error.message}`); return; }
-      cases = data || [];
-      if (cases.length && !cases.some(c => c.id === selectedId)) selectedId = cases[0].id;
-      renderAll();
+      if (!cases.length && caseListEl) caseListEl.innerHTML = '<div class="case-card" style="cursor:default;color:var(--text-dim);font-size:12px;text-align:center;">Loading cases…</div>';
+      try {
+        // Ensure a valid session first: an expired/unrefreshed token makes RLS
+        // return an empty list with no error (stats silently show 0).
+        let { data: { session } } = await sb.auth.getSession();
+        if (!session) {
+          const refreshed = await sb.auth.refreshSession().catch(() => null);
+          session = refreshed?.data?.session || null;
+        }
+        if (!session) throw new Error('Session expired — please sign out and sign in again.');
+        const { data, error } = await sb.from('cases').select('*').order('created_at', { ascending: false });
+        if (error) throw error;
+        cases = data || [];
+        fetchCasesTries = 0;
+        if (cases.length && !cases.some(c => c.id === selectedId)) selectedId = cases[0].id;
+        renderAll();
+      } catch (err) {
+        if (++fetchCasesTries <= 3) { setTimeout(fetchCases, 1500 * fetchCasesTries); return; }
+        fetchCasesTries = 0;
+        showToast(`Sync failed: ${err.message || err}`);
+        if (caseListEl) caseListEl.innerHTML = `<div class="case-card" style="cursor:default;color:#ff9592;font-size:12px;text-align:center;">Could not load cases: ${escapeHtml(err.message || String(err))}<br><button class="btn btn-sm" style="margin-top:8px;" onclick="fetchCases()">Retry</button></div>`;
+      }
     }
+    window.fetchCases = fetchCases;
 
     async function fetchLogs() {
       const { data } = await sb.from('case_logs').select('*').order('created_at', { ascending: false }).limit(80);
@@ -1576,6 +1595,7 @@ URL: ${targetUrl}
     })();
 
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    sb.auth.onAuthStateChange((event) => { if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') fetchCases(); });
     initSession();
   </script>
 
@@ -1607,7 +1627,7 @@ window.__kioReveal=function(user,done){
    try{
      const el=document.getElementById('btn-current-user');if(!el)return;
      // reuse existing supabase client if exposed, else create read-only with same storage key
-     const client=window.sb||window.supabase.createClient('https://dxclhbuphbmhuceuxrtm.supabase.co','sb_publishable_g2iSoiify8WyGnrEzPx_SA_t0vcw1tc',{auth:{storageKey:'kio-auth'}});
+     const client=window.sb; if(!client) return;
      const {data}=await client.auth.getSession();
      const user=data&&data.session&&data.session.user;
      if(!user){el.textContent='Operator: —';el.onclick=null;return;}
@@ -1617,7 +1637,7 @@ window.__kioReveal=function(user,done){
      el.onclick=()=>{const tier=document.getElementById('clearance-pill').textContent;alert(name+'\n'+user.email+'\nClearance: '+tier);};
    }catch(e){}
  }
- setInterval(refreshUser,4000);refreshUser();
+ setInterval(refreshUser,30000);refreshUser();
  document.addEventListener('click',()=>setTimeout(refreshUser,800));
 })();
 </script>
