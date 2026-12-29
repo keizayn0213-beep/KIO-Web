@@ -1610,5 +1610,101 @@ window.__kioReveal=function(user,done){
  document.addEventListener('click',()=>setTimeout(refreshUser,800));
 })();
 </script>
+
+<!-- motion-libs-2026-12-29: Anime.js 3.2.2 + Ola 1.2.2 (Kei's list). Progressive enhancement only:
+     if CDN fails or reduced-motion is set, site behaves exactly as before. -->
+<script defer src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/ola@1.2.2/ola.min.js"></script>
+<script>
+(function(){
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) return;
+  function ready(fn){
+    if (document.readyState === 'complete') fn();
+    else window.addEventListener('load', fn, {once:true});
+  }
+  // Smooth numeric transitions via Ola (fallback: Anime.js tween). Observes text
+  // changes made by existing update code; never fights it (guard flag while writing).
+  function watchNumbers(selector){
+    document.querySelectorAll(selector).forEach(function(el){
+      var prev = parseFloat((el.textContent||'').replace(/[^0-9.\-]/g,''));
+      var writing = false;
+      new MutationObserver(function(){
+        if (writing) return;
+        var raw = (el.textContent||'').trim();
+        var target = parseFloat(raw.replace(/[^0-9.\-]/g,''));
+        if (!isFinite(target)) return;
+        var from = isFinite(prev) ? prev : 0;
+        prev = target;
+        if (from === target || Math.abs(target-from) > 100000) return;
+        var decimals = (raw.split('.')[1]||'').replace(/[^0-9]/g,'').length;
+        var render = function(v){
+          writing = true;
+          el.textContent = decimals ? v.toFixed(decimals) : String(Math.round(v));
+          writing = false;
+        };
+        if (window.Ola) {
+          var o = window.Ola({v: from}, 700); o.v = target;
+          var t0 = performance.now();
+          (function tick(now){
+            render(o.v);
+            if (now - t0 < 760) requestAnimationFrame(tick); else render(target);
+          })(t0);
+        } else if (window.anime) {
+          var obj = {v: from};
+          window.anime({targets: obj, v: target, duration: 700, easing: 'easeOutCubic',
+            update: function(){ render(obj.v); }, complete: function(){ render(target); }});
+        }
+      }).observe(el, {childList:true, characterData:true, subtree:true});
+    });
+  }
+  // One-time staggered entrance when elements first become visible (waits out login screen).
+  function entrance(selector, opts){
+    if (!window.anime || !('IntersectionObserver' in window)) return;
+    var seen = new WeakSet(), batch = [], timer = null;
+    function flush(){
+      var els = batch.splice(0).filter(function(e){ return document.contains(e); });
+      if (!els.length) return;
+      window.anime({
+        targets: els, opacity: [0,1], translateY: [opts.rise, 0],
+        duration: opts.duration, delay: window.anime.stagger(opts.stagger),
+        easing: 'easeOutCubic',
+        complete: function(){ els.forEach(function(e){ e.style.removeProperty('opacity'); e.style.removeProperty('transform'); }); }
+      });
+    }
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting && !seen.has(en.target)) {
+          seen.add(en.target); batch.push(en.target); io.unobserve(en.target);
+          clearTimeout(timer); timer = setTimeout(flush, 60);
+        }
+      });
+    }, {threshold: 0.08});
+    document.querySelectorAll(selector).forEach(function(el){ io.observe(el); });
+    return io;
+  }
+
+  ready(function(){
+    entrance('.stat-card', {rise: 12, duration: 600, stagger: 60});
+    watchNumbers('.stat-val');
+    // Case cards: gentle entrance for the first populated batch only (not on every filter/re-render).
+    var firstBatchDone = false;
+    var list = document.querySelector('.case-list, #case-list, .cases-list');
+    function tryCards(){
+      if (firstBatchDone || !window.anime) return;
+      var cards = Array.prototype.slice.call(document.querySelectorAll('.case-card')).slice(0, 12);
+      if (!cards.length) return;
+      firstBatchDone = true;
+      window.anime({
+        targets: cards, opacity: [0,1], translateY: [10,0], duration: 500,
+        delay: window.anime.stagger(45), easing: 'easeOutCubic',
+        complete: function(){ cards.forEach(function(e){ e.style.removeProperty('opacity'); e.style.removeProperty('transform'); }); }
+      });
+    }
+    if (list) new MutationObserver(function(){ setTimeout(tryCards, 80); }).observe(list, {childList:true});
+    setTimeout(tryCards, 1200);
+  });
+})();
+</script>
 </body>
 </html>
