@@ -376,6 +376,50 @@
 #btn-current-user{max-width:220px;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:1100px){.topbar-right .clocks{display:none!important}}
 </style>
+<style>/* design-system-2026-12-29: Fluent/Carbon-style tokens — 4/8 spacing, type scale, radius scale. CSS only. */
+:root{--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;
+--radius-sm:8px;--radius-card:16px;
+--fs-label:11px;--fs-small:12px;--fs-body:13px;--fs-title:14px;
+--shadow-card:0 16px 40px -16px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.14)}
+body{font-size:var(--fs-body);line-height:1.5}
+.topbar{padding:0 var(--sp-6)}
+.container{padding:var(--sp-5) var(--sp-6) 40px}
+.btn{min-height:36px;padding:0 var(--sp-4);font-size:var(--fs-body);border-radius:var(--radius-sm);display:inline-flex;align-items:center;gap:var(--sp-2)}
+.btn-sm{min-height:28px;padding:0 var(--sp-3);font-size:var(--fs-small)}
+.btn-full{padding:0 var(--sp-4)}
+.input,.textarea,.select{border-radius:var(--radius-sm);font-size:var(--fs-body);line-height:1.5;padding:var(--sp-2) var(--sp-3)}
+.form-group{margin-bottom:var(--sp-4)}
+.form-label{font-size:var(--fs-small);margin-bottom:var(--sp-2)}
+.auth-card{border-radius:var(--radius-card);padding:var(--sp-6);box-shadow:var(--shadow-card)}
+.auth-header{margin-bottom:var(--sp-5)}
+.auth-subtitle{font-size:var(--fs-body);margin-top:var(--sp-1)}
+.stats-grid{gap:var(--sp-4);margin-bottom:var(--sp-5)}
+.stat-card{border-radius:var(--radius-card);padding:var(--sp-4);box-shadow:var(--shadow-card)}
+.stat-label{font-size:var(--fs-label);letter-spacing:.14em;text-transform:uppercase}
+.stat-val{font-size:24px;line-height:1.33;margin-top:var(--sp-1)}
+.view-tabs{gap:var(--sp-2);margin-bottom:var(--sp-4)}
+.controls{gap:var(--sp-2);margin-bottom:var(--sp-4)}
+.workspace{gap:var(--sp-5)}
+.case-list{gap:var(--sp-2);padding-right:var(--sp-1)}
+.case-card{border-radius:var(--radius-card);padding:var(--sp-4);box-shadow:var(--shadow-card)}
+.case-card-top{margin-bottom:var(--sp-2);gap:var(--sp-2)}
+.case-code{font-size:var(--fs-small);font-variant-numeric:tabular-nums}
+.case-title{font-size:var(--fs-title);line-height:1.5;margin-bottom:var(--sp-1)}
+.case-summary{font-size:var(--fs-body);line-height:1.6}
+.tags{gap:var(--sp-2);margin-top:var(--sp-3)}
+.tag,.meta-chip,.status-badge{font-size:var(--fs-label);padding:var(--sp-1) var(--sp-2);border-radius:var(--r-pill,999px)}
+.viewer,.panel-view{border-radius:var(--radius-card);padding:var(--sp-5);box-shadow:var(--shadow-card)}
+.viewer-header{gap:var(--sp-4);padding-bottom:var(--sp-4);margin-bottom:var(--sp-5)}
+.viewer-meta{gap:var(--sp-2);margin-bottom:var(--sp-3)}
+.viewer-title{font-size:24px;line-height:1.33}
+.viewer-actions{gap:var(--sp-2)}
+.viewer-section-label{font-size:var(--fs-label);letter-spacing:.14em;text-transform:uppercase;margin:var(--sp-5) 0 var(--sp-2)}
+.viewer-summary-box{border-radius:var(--radius-sm);padding:var(--sp-4);font-size:var(--fs-title);line-height:1.7}
+.modal{border-radius:var(--radius-card);padding:var(--sp-5)}
+.modal-header{margin-bottom:var(--sp-4)}
+.clocks,.status-pill{font-variant-numeric:tabular-nums}
+.brand-sub{font-size:var(--fs-label)}
+</style>
 <style>/*hide-utc*/ .clocks span:last-child{display:none!important}</style><style>/* responsive-2026-12-29: phone/tablet layout only, no function changes */
 @media (max-width:1024px){
   .container{padding:18px 16px 36px}
